@@ -1,0 +1,12 @@
+*.obj
+*.pdb
+*.pcm
+*.mkv
+*.mp4
+*.gray
+*.log
+*.tmp
+__pycache__/
+.DS_Store
+/release/
+SF6-history.dat
