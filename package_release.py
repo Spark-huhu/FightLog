@@ -36,5 +36,5 @@ for path in (bundle, source):
             raise SystemExit('Archive verification failed.')
 with sums.open('x', encoding='ascii') as f:
     for path in (exe, bundle, source):
-        print(sha256(path.read_bytes()).hexdigest(), ' ', path.name, sep='', file=f)
+        print(sha256(path.read_bytes()).hexdigest(), '  ', path.name, sep='', file=f)
 print(prefix, commit)
