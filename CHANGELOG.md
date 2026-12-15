@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## v0.6.0-preview · 未发布 / Unreleased
+
+全自动入口连接 Steam、标题确认、主菜单、CFN、精彩回放、我的回放与已有查重连录流程。保留 F8 和详情倒计时。Mac 新增流程演示。离线测试延长了短暂的高亮画面，并模拟相邻标签和第二场。Windows 实机待测。
+
+Automatic launch connects Steam, title confirmation and CFN navigation to the existing recorder. F8 and the detail countdown remain available. The Mac preview simulates the route. Offline tests hold brief highlights and simulate adjacent tabs and a second entry. Windows validation is pending.
+
 ## v0.5.1-preview · 未发布 / Unreleased
 
 计时器右侧加入拳头暗纹。橙色波形显示最近约 6 秒的游戏音频峰值，连续约 5 秒无信号会提示。录制时显示当前视频临时文件的大小（不含独立音轨），保存后显示 MP4 大小，按十进制 MB 计算。为保持游戏焦点，倒计时及录制期间无法打开目录。Mac 预览使用模拟数据，目录按钮打开本机「影片」文件夹。

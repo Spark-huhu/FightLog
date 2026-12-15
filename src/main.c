@@ -6,12 +6,13 @@
 #include <shlobj.h>
 #include "timer.h"
 #include "status.h"
+#include "task.h"
 
 static const wchar_t folder[]=L"E:\\游戏录制\\SF6";
 static wchar_t ff[MAX_PATH],path[MAX_PATH],cmd[4096],base[128],vid[160],raw[160],out[160],temp[160];
 static Frame live;
 static Session session;
-static int total=1,completed,savedManual;
+static int total=1,completed,savedManual,automatic;
 static HWND batchWindow;
 static HANDLE input,output,child;
 static volatile LONG interrupt;
@@ -87,16 +88,17 @@ static int waitChild(DWORD limit){
     if(output){CloseHandle(output);output=NULL;}
     return code==0;
 }
-enum MenuKey { CONFIRM_KEY, DOWN_KEY, BACK_KEY };
+enum MenuKey { CONFIRM_KEY, DOWN_KEY, BACK_KEY, TAB_KEY, Q_KEY, E_KEY };
 static int sendMenuKey(HWND hwnd,DWORD pid,enum MenuKey key){
     if(stop()||GetForegroundWindow()!=hwnd||game(hwnd)!=pid||
-       down(VK_CONTROL)||down(VK_MENU)||down(VK_SHIFT)||down('F')||down(VK_DOWN)||down(VK_ESCAPE)||down(VK_F10))return 0;
-    INPUT k={0};k.type=INPUT_KEYBOARD;k.ki.wScan=key==BACK_KEY?0x01:key==DOWN_KEY?0x50:0x21;
+       down(VK_CONTROL)||down(VK_MENU)||down(VK_SHIFT)||down('F')||down(VK_TAB)||down('Q')||down('E')||down(VK_DOWN)||down(VK_ESCAPE)||down(VK_F10))return 0;
+    INPUT k={0};k.type=INPUT_KEYBOARD;k.ki.wScan=key==Q_KEY?0x10:key==E_KEY?0x12:key==TAB_KEY?0x0f:key==BACK_KEY?0x01:key==DOWN_KEY?0x50:0x21;
     k.ki.dwFlags=KEYEVENTF_SCANCODE|(key==DOWN_KEY?KEYEVENTF_EXTENDEDKEY:0);
     if(SendInput(1,&k,sizeof(k))!=1)return 0;
     Sleep(65);k.ki.dwFlags|=KEYEVENTF_KEYUP;
     return SendInput(1,&k,sizeof(k))==1;
 }
+#include "launcher.h"
 static int prepareMatch(HWND hwnd,DWORD pid,int stage);
 static int recordOne(HWND hwnd,DWORD pid);
 static int run(void){
@@ -109,9 +111,10 @@ static int run(void){
         return fail("找不到 ffmpeg.exe，请放到助手旁或加入 PATH。");
     SHCreateDirectoryExW(NULL,folder,NULL);
     if(!SetCurrentDirectoryW(folder))return fail("无法访问 E:\\游戏录制\\SF6");
+    if(automatic && !awaitGame())return 2;
     HWND hwnd=target;
     DWORD pid=targetPid;
-    if(total>1)batchWindow=hwnd;
+    if(automatic||total>1)batchWindow=hwnd;
     int code=0;
     while(session.visited<total){
         if(stop()||GetForegroundWindow()!=hwnd||game(hwnd)!=pid){code=2;break;}
@@ -234,13 +237,23 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
         L"-map [p] -fps_mode passthrough -c:v rawvideo -threads 1 -flush_packets 1 -f rawvideo pipe:1",
         (unsigned long long)(UINT_PTR)hwnd);
     if(!launch(1))return 0;
+    int navigating=automatic && !session.visited;
+    Route route={0};
+    if(navigating){
+        progress(LAMP_IDLE,routeLabels[0],0);
+        report("请保持游戏前台，勿操作鼠标键盘。如出现登录或更新提示，请按 F12 停止。");
+    }
     Navigation nav={0};nav.stage=(enum NavStage)stage;
     const char *steps[]={"重新播放","结束回放","回放列表","下一行","下一场详情","完成"};
     DWORD pos=0;
-    ULONGLONG deadline=GetTickCount64()+12000,settle=0;
+    ULONGLONG deadline=GetTickCount64()+(navigating?150000:12000),settle=0;
     int ok=0,pendingBack=0;
     while(!stop() && !down(VK_F10) && GetForegroundWindow()==hwnd){
-        if(GetTickCount64()>=deadline){report("等待「%s」超时。\n",steps[nav.stage]);break;}
+        if(GetTickCount64()>=deadline){
+            if(navigating)report("菜单识别超时（步骤 %d），请检查语言、画面比例或弹窗。",route.step);
+            else report("等待「%s」超时。",steps[nav.stage]);
+            break;
+        }
         DWORD n=0,got=0;
         if(!PeekNamedPipe(output,NULL,0,NULL,&n,NULL))break;
         if(!n){Sleep(15);continue;}
@@ -248,8 +261,25 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
         pos+=got;
         if(pos!=PIX)continue;
         pos=0;
-        if(n>got || GetTickCount64()<settle){nav.stable=0;continue;}
+        if(n>got || GetTickCount64()<settle){nav.stable=route.hits=0;continue;}
         if(game(hwnd)!=pid)break;
+        if(navigating){
+            enum RouteInput a=routeStep(&route,live);
+            if(!a)continue;
+            if(a==DETAIL_READY){
+                navigating=0;
+                deadline=GetTickCount64()+12000;
+            }else{
+                if(!applyRoute(hwnd,pid,a)){
+                    report("菜单定位失败。请保持游戏前台，使用 16:9 无边框窗口。");
+                    break;
+                }
+                settle=GetTickCount64()+300;
+                deadline=settle+(a==TITLE_F?150000:45000);
+            }
+            progress(LAMP_IDLE,routeLabels[route.step],0);
+            continue;
+        }
         enum NavAction action=advanceMenu(&nav,live);
         if(action==IDLE)continue;
         enum MenuKey key=action==MOVE_DOWN?DOWN_KEY:CONFIRM_KEY;

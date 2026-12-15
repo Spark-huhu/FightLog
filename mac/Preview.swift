@@ -57,6 +57,13 @@ struct Recorder: View {
     var status: String {
         switch demo.phase {
         case .idle: return "等待录制"
+        case .steam: return "启动 Steam 与街霸 6"
+        case .title: return "标题画面 · F"
+        case .home: return "主菜单 · Tab"
+        case .menu: return "综合菜单"
+        case .cfn: return "进入 CFN"
+        case .replays: return "精彩回放"
+        case .mine: return "我的回放 · 第一条"
         case .check: return "检查回放"
         case .rec: return "REC"
         case .skip: return "已录过，跳过"
@@ -139,9 +146,9 @@ struct Recorder: View {
          .background(LinearGradient(colors:[Color(red:0.19,green:0.17,blue:0.17),Color(red:0.13,green:0.13,blue:0.15),Color(white:0.096)],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:16))
          .overlay(RoundedRectangle(cornerRadius:16).stroke(.white.opacity(0.09)))
     }
-    func begin() {
+    func begin(automatic:Bool = false) {
         if demo.active { demo.stop(); return }
-        demo.start(batch ? count : 1,unique)
+        demo.start(batch ? count : 1,unique,automatic:automatic)
         run += 1
     }
     func resetStats() { if !demo.active { demo = Demo() } }
@@ -191,10 +198,14 @@ struct Recorder: View {
                     Button("保存并结束"){demo.finish()}.disabled(demo.phase != .rec)
                         .keyboardShortcut(KeyEquivalent("\u{F70D}"),modifiers:[]).frame(width:105,height:48).background(panel,in:RoundedRectangle(cornerRadius:11))
                 }
-                Button(action:begin) {
+                if !demo.active {
+                    Button("全自动启动"){begin(automatic:true)}
+                        .frame(width:135,height:48).background(panel,in:RoundedRectangle(cornerRadius:11))
+                }
+                Button(action:{begin()}) {
                     HStack {
                         Image(systemName:demo.active ? "stop.fill" : "record.circle")
-                        Text(demo.active ? "紧急停止" : "开始录制").fontWeight(.bold)
+                        Text(demo.active ? "紧急停止" : "从详情开始").fontWeight(.bold)
                         Text(demo.active ? "F12" : "F8").font(.caption.bold()).padding(4).background(.black.opacity(0.13),in:RoundedRectangle(cornerRadius:4))
                     }.font(.system(size:16)).frame(maxWidth:.infinity).frame(height:48)
                      .background(demo.active ? red : orange,in:RoundedRectangle(cornerRadius:11))

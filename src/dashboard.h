@@ -8,13 +8,13 @@ static ULONGLONG deadlineMs;
 static int remaining;
 
 // Only the UI thread touches HWND controls. The recorder posts immutable snapshots.
-enum { UPDATE=WM_APP+1, UI_FINISHED, SINGLE=101, BATCH, MINUS_ONE, PLUS_ONE, SKIP_OLD, OPEN_FOLDER, ACTION };
+enum { UPDATE=WM_APP+1, UI_FINISHED, SINGLE=101, BATCH, MINUS_ONE, PLUS_ONE, SKIP_OLD, OPEN_FOLDER, AUTO_RUN, ACTION };
 typedef struct {
     int saved,skipped,seconds;
     enum Lamp lamp;
     wchar_t label[128],note[512];
 } Snapshot;
-static Snapshot view={.label=L"等待录制",.note=L"在「我的回放」高亮「观看回放」，保持游戏在前台按 F8。"};
+static Snapshot view={.label=L"等待录制",.note=L"全自动从 Steam 或主菜单开始。也可在「观看回放」高亮时按 F8。"};
 static int active,uiFinished,batchMode,amount=5,skipOld=1,closing,wasHeld;
 static HICON brand;
 static HDC markDC;
@@ -148,12 +148,12 @@ static void layoutButtons(void){
         InvalidateRect(b,NULL,FALSE);
     }
     SetWindowTextW(GetDlgItem(dashboard,SKIP_OLD),skipOld?L"已开启":L"已关闭");
-    SetWindowTextW(GetDlgItem(dashboard,ACTION),uiFinished?L"关闭":active?L"紧急停止   F12":deadlineMs?L"取消倒计时   F12":L"5 秒后开始录制");
+    SetWindowTextW(GetDlgItem(dashboard,ACTION),uiFinished?L"关闭":active?L"紧急停止   F12":deadlineMs?L"取消倒计时   F12":L"从详情开始（5 秒）");
     InvalidateRect(dashboard,NULL,FALSE);
 }
 static void paintButton(DRAWITEMSTRUCT *item){
     int id=item->CtlID;
-    int selected=(id==SINGLE&&!batchMode)||(id==BATCH&&batchMode)||(id==SKIP_OLD&&skipOld);
+    int selected=(id==AUTO_RUN&&!active&&!uiFinished&&!deadlineMs)||(id==SINGLE&&!batchMode)||(id==BATCH&&batchMode)||(id==SKIP_OLD&&skipOld);
     COLORREF fill=id==ACTION?(active?alert:accent):selected?RGB(73,43,31):card;
     COLORREF text=id==ACTION?bg:selected?accent:ink;
     if(item->itemState&ODS_SELECTED)fill=RGB(174,103,63);
@@ -177,18 +177,20 @@ static void cancelCountdown(void){
     wcscpy(view.note,L"已取消。可在游戏回放详情按 F8 直接开始。");
     layoutButtons();
 }
-static void beginRecording(void){
+static void beginRecording(int fromSteam){
     deadlineMs=0;
     layoutButtons();
     target=GetForegroundWindow();
     targetPid=game(target);
-    if(!targetPid){
+    if(!fromSteam && !targetPid){
         wcscpy(view.note,L"请切回街霸 6，在回放详情高亮「观看回放」后按 F8。");
         InvalidateRect(dashboard,NULL,FALSE);
         return;
     }
-    total=batchMode?amount:1;
-    session.allowRerecord=!skipOld;
+    TaskPlan plan=planTask((Preferences){batchMode,amount,skipOld});
+    total=plan.limit;
+    session.allowRerecord=plan.allowRerecord;
+    automatic=fromSteam;
     active=1;
     layoutButtons();
     uintptr_t worker=_beginthreadex(NULL,0,recordTask,NULL,0,NULL);
@@ -219,7 +221,7 @@ static LRESULT CALLBACK dashboardProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         if(!active&&!uiFinished){
             ULONGLONG now=GetTickCount64();
             enum StartAction request=startAction(deadlineMs,now,held&&!wasHeld,down(VK_F12));
-            if(request==BEGIN_CAPTURE)beginRecording();
+            if(request==BEGIN_CAPTURE)beginRecording(0);
             else if(request==CANCEL_START && deadlineMs)cancelCountdown();
             else if(deadlineMs){
                 int left=(int)((deadlineMs-now+999)/1000);
@@ -235,7 +237,9 @@ static LRESULT CALLBACK dashboardProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         return 0;
     }
     case WM_COMMAND:
-        if(LOWORD(wp)==OPEN_FOLDER){
+        if(LOWORD(wp)==AUTO_RUN){
+            if(!active&&!uiFinished&&!deadlineMs)beginRecording(1);
+        }else if(LOWORD(wp)==OPEN_FOLDER){
             if(active||deadlineMs)return 0;
             DWORD attrs=GetFileAttributesW(folder);
             if(attrs==INVALID_FILE_ATTRIBUTES || !(attrs&FILE_ATTRIBUTE_DIRECTORY) ||
@@ -338,7 +342,8 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE prev,LPSTR args,int show){
     button(PLUS_ONE,L"+",402,352,38,35);
     button(SKIP_OLD,L"",350,398,90,36);
     button(OPEN_FOLDER,L"打开目录",350,439,90,33);
-    button(ACTION,L"",24,521,416,48);
+    button(AUTO_RUN,L"全自动启动",24,521,180,48);
+    button(ACTION,L"",212,521,228,48);
     loadMark();
     initLamp(dashboard);
     layoutButtons();

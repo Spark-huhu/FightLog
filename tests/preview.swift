@@ -21,6 +21,18 @@
         d.stop()
         d.tick()
         assert(d.phase == .stopped && d.saved == 0)
+        d.start(3,true,automatic:true)
+        for phase in [Demo.Phase.steam,.title,.home,.menu,.cfn,.replays,.mine] {
+            assert(d.phase == phase && d.active)
+            var cancelled = d
+            cancelled.stop()
+            cancelled.tick()
+            assert(cancelled.phase == .stopped)
+            d.tick()
+        }
+        assert(d.phase == .check)
+        for _ in 0..<24 { d.tick() }
+        assert(d.phase == .done && d.saved==2 && d.skipped==1)
         print("Preview checks passed")
     }
 }

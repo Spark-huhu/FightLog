@@ -11,7 +11,7 @@ Run `build.cmd` in a Visual Studio x64 Native Tools prompt, or cross-compile on 
 ```sh
 mkdir -p release
 zig rc /fo release/icon.res src/icon.rc
-zig cc -target x86_64-windows-gnu -Os -s src/main.c release/icon.res -Wl,--subsystem,windows -luser32 -lgdi32 -lmsimg32 -lole32 -lshell32 -o release/SF6Lite-v0.5.1-preview.exe
+zig cc -target x86_64-windows-gnu -Os -s src/main.c release/icon.res -Wl,--subsystem,windows -luser32 -lgdi32 -lmsimg32 -lole32 -lshell32 -o release/SF6Lite-v0.6.0-preview.exe
 ```
 
 ## Mac 模拟器和测试 · Mac simulator and tests
@@ -21,6 +21,7 @@ Apple Silicon、macOS 13 及以上，需要 Swift、FFmpeg（含 libx264）、ff
 On Apple Silicon with macOS 13 or newer, install Swift, FFmpeg with libx264, ffprobe and Python 3. The simulator analyzes local files without sending inputs to the game. Select 内置演示 for the demo. Expected stop time is 30.4 seconds.
 
 ```sh
+cc tests/task.c -o /tmp/fightlog-task && /tmp/fightlog-task
 cc tests/meter.c -o /tmp/fightlog-meter && /tmp/fightlog-meter
 cc tests/start.c -o /tmp/fightlog-start && /tmp/fightlog-start
 cc tests/watch.c -o /tmp/fightlog-watch && /tmp/fightlog-watch
@@ -31,7 +32,7 @@ release/街霸回放模拟器.app/Contents/MacOS/ReplayLab --test
 
 `tests/history.py` 等测试依赖原始校准录像及特定时间点。个人录像不公开。软件编码测试不能验证 Windows NVENC、游戏音频或真实按键。
 
-Fixture tests such as `tests/history.py` require timestamps from the original private calibration clip. Software encoding tests do not validate Windows NVENC, process audio or real input.
+Use tests/route.c with a seekable 320×180 grayscale 5 Hz reference stream on stdin. Fixture tests such as `tests/history.py` require timestamps from the original private calibration clip. Software encoding tests do not validate Windows NVENC, process audio or real input.
 
 ## 版本管理 · Versioning
 
