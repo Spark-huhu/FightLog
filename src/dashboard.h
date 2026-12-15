@@ -78,7 +78,8 @@ static void paintDashboard(HDC dc){
     DrawIconEx(dc,px(24),px(22),brand,px(48),px(48),0,NULL,DI_NORMAL);
     caption(dc,84,20,265,28,2,ink,L"拳迹  FightLog",LEFT_TEXT);
     caption(dc,84,48,300,22,0,muted,L"街霸 6 自动回放录制助手",LEFT_TEXT);
-    caption(dc,344,27,96,28,0,muted,L"NVENC  H.264",DT_RIGHT|DT_VCENTER|DT_SINGLELINE);
+    caption(dc,304,20,136,28,0,accent,L"by Spark",DT_RIGHT|DT_VCENTER|DT_SINGLELINE);
+    caption(dc,304,48,136,22,0,muted,L"NVENC  H.264",DT_RIGHT|DT_VCENTER|DT_SINGLELINE);
     block(dc,24,89,416,190,16,card);
     COLORREF color=view.lamp==LAMP_CAPTURING?alert:view.lamp==LAMP_DONE?RGB(70,220,146):
         view.lamp==LAMP_WARNING?RGB(255,202,65):muted;

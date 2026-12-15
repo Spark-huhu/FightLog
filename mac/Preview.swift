@@ -39,11 +39,14 @@ struct Recorder: View {
                 Text("街霸 6 自动回放录制助手").foregroundStyle(muted)
             }
             Spacer()
-            Button { help.toggle() } label: {
-                Label("模拟预览",systemImage:"info.circle").padding(.horizontal,10).padding(.vertical,7)
-                    .background(.white.opacity(0.07),in:Capsule())
-            }.popover(isPresented:$help) {
-                Text("仅模拟界面，不会操作游戏、采集音频或写入文件。每场演示 6 秒。连录时第 2 条模拟已录回放。").frame(width:230).padding()
+            VStack(alignment:.trailing,spacing:4) {
+                Text("by Spark").font(.system(size:13,weight:.medium)).foregroundStyle(orange)
+                Button { help.toggle() } label: {
+                    Label("模拟预览",systemImage:"info.circle").padding(.horizontal,10).padding(.vertical,4)
+                        .background(.white.opacity(0.07),in:Capsule())
+                }.popover(isPresented:$help) {
+                    Text("仅模拟界面，不会操作游戏、采集音频或写入文件。每场演示 6 秒。连录时第 2 条模拟已录回放。").frame(width:230).padding()
+                }
             }
         }
     }

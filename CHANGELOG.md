@@ -2,6 +2,10 @@
 
 ## v0.5.0-preview · 未发布 / Unreleased
 
+Windows 窗口与 Mac 原型右上角新增作者署名「by Spark」。
+
+The Windows app and Mac preview now show “by Spark” in the upper-right corner.
+
 Windows 深色窗口接入录制流程。可选单场或连录、调整检查条数、关闭跨次查重。游戏前台按 F8 或在助手中点击倒计时启动。每次运行处理一批，下一批需重新打开。Windows 实机界面和游戏录制待测。
 
 The new native Windows window controls the recorder. Choose single or batch mode, change the entry count and optionally disable history checks. Start with F8 in the game or a five-second countdown. Relaunch for another batch. Windows UI and capture tests are pending.
