@@ -1,19 +1,5 @@
-> 这是 0.1 阶段的历史交接记录。请先查看 CHANGELOG.md 和 LITE.md 了解当前版本。
+# 开发交接 · Developer notes
 
-# 街霸 6 录像助手 · Windows 接续记录
+当前状态见 [版本记录](CHANGELOG.md)，开发入口见 [构建说明](RELEASE.md)。旧版 0.1 使用的操作流程和快捷键已过时。请勿将私人录像或账号数据添加到仓库。
 
-用户希望用中文交流。先在 Windows 游戏机验证一场完整 CFN 回放，最终交付轻量独立 EXE。此文件为对话摘要，非聊天原文。
-
-## 当前阻塞
-Mac 用 Zig 0.13 交叉编译了原生 C 控制台 v0.1，未签名，用户报告智能应用控制阻止运行。保留系统安全设置，不绕过拦截。此包提供源代码，未附 EXE。此前提过 Python 验证方案，尚未实施。不要假设重新编译就能获准运行。
-
-## 环境
-- Steam 位于 D:\GAME\steam.exe，游戏位于 D:\GAME\steamapps\common\Street Fighter 6，玩家 Spark，输出 E:\游戏录制\SF6。
-- 用户已有 Python 3.11、FFmpeg，曾成功使用 gfxcapture，具体命令未知。确认 Windows 版本、实际窗口、FFmpeg 路径及滤镜参数、NVIDIA 编码能力。
-- 不读取游戏内存、不改游戏文件，只允许画面识别和正常菜单输入。仅操作回放，不参与实时对战。仅采集游戏声音，禁止麦克风和全系统音频回退。
-
-## 进度与下一步
-先读 README.md、src/main.c、src/audio.h、src/match.h。tests/watch.c 和 tests/media.py 在 Mac 跑过，后者使用合成画面、正弦音和 libx264。Windows 采集、NVENC、音画同步和菜单识别都未实测。build.cmd 需要 MSVC 开发者命令行。
-1. 优先用已可正常运行的 FFmpeg 做 15 秒窗口视频测试，使用 ffprobe 验证 1920×1080、60 fps、H.264，检查黑屏和掉帧。再验证游戏进程回环、双声道 AAC、音画同步和排除麦克风。若需代码签名或环境条件，说明具体依赖。
-2. 请用户选好回放，打开双方操作指令和帧数表，从开头录到整场结束。现有方案 F6 学习继续、F8 开录、F9 学习结束并保存、F10 手动保存、F12 中止。检查普通回合结束不会截断，并验证第二次自动停录。没有真实截图，阈值待调。
-3. 第一阶段先不做复杂界面。后续计划包括自动启动 Steam 和游戏、CFN 我的回放、最近场次和胜负及对手角色筛选、逐场播放录制返回、查重、中文深色界面、自然语言及 Skill 接口。
+See the [changelog](CHANGELOG.md) and [build instructions](RELEASE.md). The 0.1 workflow and shortcuts are obsolete. Keep personal recordings and account data out of source control.

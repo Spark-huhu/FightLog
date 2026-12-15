@@ -29,6 +29,8 @@ commit = git('rev-parse', 'HEAD').decode().strip()
 git('archive', '--format=zip', '-o', str(source), commit)
 with ZipFile(bundle, 'x', ZIP_DEFLATED) as z:
     z.write(exe, exe.name)
+    z.write('LICENSE')
+    z.write('LITE.en.md')
     z.writestr('使用说明.txt', Path('LITE.md').read_text().replace('\n','\r\n').encode('utf-8-sig'))
 for path in (bundle, source):
     with ZipFile(path) as z:

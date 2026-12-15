@@ -1,0 +1,23 @@
+# FightLog v0.4.0 · User guide
+
+[简体中文](LITE.md) · [Requirements and account risk](README.en.md)
+
+## First run
+
+1. Use Simplified Chinese menus in 16:9. Bind F to confirm, Esc to back and Down to move down. Enable input histories and the frame meter in the game. Turn off replay looping and autoplay.
+2. Start the recorder. Check one entry by default or type a count from 1 to 99 and press Enter. Skipped entries count toward this limit.
+3. In CFN → 精彩回放 → 我的回放, open the starting match and highlight 观看回放. Press F8. Keep the game focused and leave the controls alone.
+4. Each new match goes to `E:\游戏录制\SF6`. If more entries remain, FightLog selects 结束回放 (End Replay) after saving. For duplicates it backs out with Esc. It then moves down one row and opens the next entry. The last item stays on the end menu or the skipped details page.
+5. F10 saves the current clip and ends the batch. F12 stops early and tries to retain a partial clip. Switching away from the game during a batch also cancels it. Wait for MP4 finalization before closing the console.
+
+## Local history
+
+`SF6-history.dat` stores two grayscale crops of the replay ID and match time, the filename and file size. Each entry uses 552 bytes. Only automatically completed recordings are registered. Old builds, manual stops, timeouts, interruptions and failed exports are excluded. Moving, renaming, deleting or resizing an MP4 allows it to be recorded again. To reset history, close the app and rename the history file. Keep it private.
+
+Visual matching can miss or falsely match entries after scaling, layout or time-zone changes. A repeated entry within a batch stops the loop. The next-row logic assumes that the selection stays on the previous entry after returning to the list. Reordering can lead to the wrong match.
+
+## Troubleshooting
+
+First try recording one match, restart and check two entries from the same starting point. Expect the first to be skipped and the next to be recorded. Inspect both audio and video. Keep the console message and `ffmpeg.log` for diagnosis. A match times out after roughly 14 minutes 50 seconds. Capture stops if no sound is detected within 25 seconds. Failed runs may leave temporary files.
+
+The unsigned build may be blocked by Windows. Keep operating system protections enabled. Video uses H.264 NVENC with a 12 Mbps target and 18 Mbps peak setting. Stereo AAC runs at 192 kbps. Audio already mixed into the game output may be present.

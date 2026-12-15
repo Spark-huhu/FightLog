@@ -1,11 +1,39 @@
-# 本地版本管理
+# 构建与发布 · Builds and releases
 
-Windows 助手从 v0.4.0 开始使用三段版本号。仅修复问题时递增末位，例如 v0.4.1。新增功能时递增中间位并将末位归零，例如 v0.5.0。核心流程通过 Windows 实机验证后再决定是否发布 v1.0.0。Mac 模拟器单独编号。
+[中文首页](README.md) · [English overview](README.en.md)
 
-1. 更新 src/version.h、build.cmd、README.md、LITE.md 和 CHANGELOG.md。记录日期、改动、离线测试、Windows 实测和已知问题。
-2. 运行回归测试。Windows 端用 build.cmd 编译，或在 Mac 端用 README.md 中的 Zig 命令交叉编译。不要覆盖已发布版本。
-3. 提交本次源码和说明。确认工作区干净，运行 `python3 package_release.py`，它会从当前提交导出源码，并检查 EXE 内的版本号、打包程序和说明、生成校验值。发布包与原始录像不进 Git。
-4. 核验发布包后，为同一提交创建对应的带说明标签。已有标签不移动，修复问题使用下一个版本号。
-5. 如需回看旧代码，可用 `git show v0.4.0:src/main.c`，或将对应源码 ZIP 解压到新目录。使用旧版请解压对应 Windows ZIP。保留本地录像和查重文件。
+## Windows
 
-本地 Git 与 release 目录都在这台 Mac 上，不能替代异地备份。
+在 Visual Studio x64 Native Tools 命令行执行 `build.cmd`。也可在 Mac 上用 Zig 0.13 交叉编译。运行命令前请确认不会覆盖本地旧包。
+
+Run `build.cmd` in a Visual Studio x64 Native Tools prompt, or cross-compile on macOS using Zig 0.13. Preserve any earlier builds before running these commands.
+
+```sh
+mkdir -p release
+zig cc -target x86_64-windows-gnu -Os -s src/main.c -luser32 -lole32 -lshell32 -o release/SF6Lite-v0.4.0.exe
+```
+
+## Mac 模拟器和测试 · Mac simulator and tests
+
+Apple Silicon、macOS 13 及以上，需要 Swift、FFmpeg（含 libx264）、ffprobe 和 Python 3。模拟器仅分析本地视频，不向游戏发送按键。打开应用后选择「内置演示」，预期在 30.4 秒停录。
+
+On Apple Silicon with macOS 13 or newer, install Swift, FFmpeg with libx264, ffprobe and Python 3. The simulator analyzes local files without sending inputs to the game. Select 内置演示 for the demo. Expected stop time is 30.4 seconds.
+
+```sh
+cc tests/watch.c -o /tmp/fightlog-watch && /tmp/fightlog-watch
+python3 tests/media.py
+bash mac/build.sh
+release/街霸回放模拟器.app/Contents/MacOS/ReplayLab --test
+```
+
+`tests/history.py` 等测试依赖原始校准录像及特定时间点。个人录像不公开。软件编码测试不能验证 Windows NVENC、游戏音频或真实按键。
+
+Fixture tests such as `tests/history.py` require timestamps from the original private calibration clip. Software encoding tests do not validate Windows NVENC, process audio or real input.
+
+## 版本管理 · Versioning
+
+1. 修复递增末位，新增功能递增中间位。更新版本头、构建脚本、中英文文档和更新记录。Mac 模拟器独立编号。
+2. 测试后提交源码。在干净的工作区执行 `python3 package_release.py` 生成本地软件包、源码快照和校验值。
+3. 验证后为同一提交创建带说明的版本标签，不移动旧标签。仓库公开不会自动发布安装包。
+
+Increment the patch version for fixes and the minor version for features. Update version metadata, build scripts, both languages and the changelog. Version the Mac simulator independently. Commit tested sources, then run `python3 package_release.py` in a clean checkout. Verify the local bundles and checksums before tagging that commit. Never move an existing tag. Publishing the source does not publish executable packages.
