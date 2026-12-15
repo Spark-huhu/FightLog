@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## 未发布 / Unreleased
+
+左上第一格胶片孔改为圆形状态灯。Windows 通知区显示状态，控制台及标题显示每场 REC 计时和当前条目。
+
+The top-left film perforation doubles as a status light in the Windows notification area. The console and title show a per-replay REC timer and the current list position.
+
 ## 2026-12-15 · 图标 / Icon
 
 拳头左上方新增红色录制圆点，更新项目首页和 Windows 构建图标。

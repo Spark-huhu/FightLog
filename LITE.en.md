@@ -2,6 +2,8 @@
 
 [简体中文](LITE.md) · [Requirements and account risk](README.en.md)
 
+In development builds, the top-left dot in the Windows notification area is white while idle, checking or finishing, red during capture, green when processing ends successfully (including all skipped), and yellow on errors or interruptions. Hover for details. REC starts at the first frame and resets per replay. The position includes skipped entries.
+
 ## First run
 
 1. Use Simplified Chinese menus in 16:9. Bind F to confirm, Esc to back and Down to move down. Enable input histories and the frame meter in the game. Turn off replay looping and autoplay.

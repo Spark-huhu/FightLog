@@ -4,12 +4,14 @@
 #include "audio.h"
 #include <wchar.h>
 #include <shlobj.h>
+#include "timer.h"
+#include "status.h"
 
 static const wchar_t folder[]=L"E:\\游戏录制\\SF6";
 static wchar_t ff[MAX_PATH],path[MAX_PATH],cmd[4096],base[128],vid[160],raw[160],out[160],temp[160];
 static Frame live;
 static Session session;
-static int total=1,completed;
+static int total=1,completed,savedManual;
 static HWND batchWindow;
 static HANDLE input,output,child;
 static volatile LONG interrupt;
@@ -125,6 +127,7 @@ static int run(void){
     int code=0;
     while(session.visited<total){
         if(stop()||GetForegroundWindow()!=hwnd||game(hwnd)!=pid){code=2;break;}
+        showLamp(LAMP_IDLE,L"检查回放");
         int status=prepareMatch(hwnd,pid,session.visited?CHECK_END:CHECK_DETAIL);
         if(!status){puts("已停止，请检查画面、焦点或查重记录。");code=2;break;}
         if(status==2)break; // remaining entries were all duplicates
@@ -190,8 +193,16 @@ static int recordOne(HWND hwnd,DWORD pid){
         if(!ready && frames>=12){puts("未识别高亮的「观看回放」，未发送按键。");error=1;break;}
         if(frames>=50 && peak<16){error=1;puts("未检测到游戏声音。");break;}
         if(action==END_REPLAY){puts("已识别结束菜单。");break;}
-        if(frames%2==0)printf("\r已录 %d 秒    %s    ",frames/2,state.playing>1?"等待结束菜单":"等待回放数据栏");
+        if(frames%2 || action==START_REPLAY){
+            wchar_t label[64];
+            recLabel(label,frames,session.visited+1,total);
+            showLamp(LAMP_CAPTURING,label);
+            char line[192];
+            if(WideCharToMultiByte(CP_UTF8,0,label,-1,line,sizeof line,NULL,NULL))
+                printf("\r🔴 %s    %s    ",line,!ready?"等待开始":state.playing>1?"等待结束菜单":"等待回放数据栏");
+        }
     }
+    showLamp(error?LAMP_WARNING:LAMP_IDLE,error?L"采集异常":L"正在收尾");
     DWORD sent;WriteFile(input,"q\n",2,&sent,NULL);CloseHandle(input);
     IAudioClient_Stop(cb.client);
     if(!drain())error=1;
@@ -212,7 +223,7 @@ static int recordOne(HWND hwnd,DWORD pid){
     DeleteFileW(vid);DeleteFileW(raw);
     char file[512];WideCharToMultiByte(CP_UTF8,0,out,-1,file,sizeof(file),NULL,NULL);
     printf("已保存 E:\\游戏录制\\SF6\\%s\n",file);
-    if(aborted||manual)return 2;
+    if(aborted||manual){savedManual=manual;return 2;}
     if(!rememberMovie(file,&session.seen[session.visited])){
         puts("录像已保存，但查重记录写入失败。下次可能重复录制。");
         completed++;session.visited++;
@@ -279,9 +290,13 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
 
 int main(void){
     SetConsoleOutputCP(CP_UTF8);setvbuf(stdout,NULL,_IONBF,0);
-    SetConsoleTitleW(L"街霸 6  |  查重连录 Lite v" SF6_WIDE(SF6_VERSION) L" · 12 Mbps");
     SetConsoleCtrlHandler(cancel,TRUE);
+    initLamp();
     HANDLE lock=CreateMutexW(NULL,FALSE,L"Local\\SF6SparkCapture");
     int code=(!lock||GetLastError()==ERROR_ALREADY_EXISTS)?fail("已有实例运行或锁不可用。"):run();
-    puts("按回车关闭。");getchar();return code;
+    if(!code)showLamp(LAMP_DONE,completed?L"录制完成":L"全部跳过");
+    else if(code==2 && stop())showLamp(LAMP_IDLE,L"已停止");
+    else if(code==2 && savedManual)showLamp(LAMP_DONE,L"已保存片段");
+    else showLamp(LAMP_WARNING,L"录制异常或中断");
+    puts("按回车关闭。");getchar();closeLamp();return code;
 }
