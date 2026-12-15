@@ -58,6 +58,7 @@ static int pointAt(HWND hwnd,DWORD pid,int x,int y){
 }
 static int applyRoute(HWND hwnd,DWORD pid,enum RouteInput a){
     switch(a){
+    case RIGHT_TO_CFN:return sendMenuKey(hwnd,pid,RIGHT_KEY);
     case POINT_CFN:return pointAt(hwnd,pid,103,69);
     case POINT_REPLAYS:return pointAt(hwnd,pid,196,89);
     case POINT_FIRST:return pointAt(hwnd,pid,140,43);

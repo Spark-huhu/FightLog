@@ -88,12 +88,14 @@ static int waitChild(DWORD limit){
     if(output){CloseHandle(output);output=NULL;}
     return code==0;
 }
-enum MenuKey { CONFIRM_KEY, DOWN_KEY, BACK_KEY, TAB_KEY, Q_KEY, E_KEY };
+enum MenuKey { CONFIRM_KEY, DOWN_KEY, BACK_KEY, TAB_KEY, Q_KEY, E_KEY, RIGHT_KEY };
 static int sendMenuKey(HWND hwnd,DWORD pid,enum MenuKey key){
     if(stop()||GetForegroundWindow()!=hwnd||game(hwnd)!=pid||
-       down(VK_CONTROL)||down(VK_MENU)||down(VK_SHIFT)||down('F')||down(VK_TAB)||down('Q')||down('E')||down(VK_DOWN)||down(VK_ESCAPE)||down(VK_F10))return 0;
-    INPUT k={0};k.type=INPUT_KEYBOARD;k.ki.wScan=key==Q_KEY?0x10:key==E_KEY?0x12:key==TAB_KEY?0x0f:key==BACK_KEY?0x01:key==DOWN_KEY?0x50:0x21;
-    k.ki.dwFlags=KEYEVENTF_SCANCODE|(key==DOWN_KEY?KEYEVENTF_EXTENDEDKEY:0);
+       down(VK_CONTROL)||down(VK_MENU)||down(VK_SHIFT)||down('F')||down(VK_TAB)||down('Q')||down('E')||down(VK_DOWN)||down(VK_RIGHT)||down(VK_ESCAPE)||down(VK_F10))return 0;
+    static const WORD scan[]={0x21,0x50,0x01,0x0f,0x10,0x12,0x4d};
+    INPUT k={0};k.type=INPUT_KEYBOARD;k.ki.wScan=scan[key];
+    k.ki.dwFlags=KEYEVENTF_SCANCODE;
+    if(key==DOWN_KEY || key==RIGHT_KEY)k.ki.dwFlags|=KEYEVENTF_EXTENDEDKEY;
     if(SendInput(1,&k,sizeof(k))!=1)return 0;
     Sleep(65);k.ki.dwFlags|=KEYEVENTF_KEYUP;
     return SendInput(1,&k,sizeof(k))==1;
@@ -250,7 +252,12 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
     int ok=0,pendingBack=0;
     while(!stop() && !down(VK_F10) && GetForegroundWindow()==hwnd){
         if(GetTickCount64()>=deadline){
-            if(navigating)report("菜单识别超时（步骤 %d），请检查语言、画面比例或弹窗。",route.step);
+            if(navigating && route.step==WAIT_GRID)report("未识别综合菜单，请检查简体中文和 16:9 画面。");
+            else if(navigating && route.step==WAIT_CFN_TILE)report(route.movedRight?
+                "已按一次右方向键，但未确认 CFN 高亮。请检查方向键设置。":
+                "鼠标定位后未确认 CFN 高亮，未按 F。");
+            else if(navigating && route.step==WAIT_NETWORK)report("CFN 已高亮并按 F，但未识别到 CFN 页面。");
+            else if(navigating)report("菜单识别超时（步骤 %d），请检查语言、画面比例或弹窗。",route.step);
             else report("等待「%s」超时。",steps[nav.stage]);
             break;
         }
@@ -277,6 +284,8 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
                 settle=GetTickCount64()+300;
                 deadline=settle+(a==TITLE_F?150000:45000);
             }
+            if(a==RIGHT_TO_CFN)report("已识别「资料」，按一次 → 后等待 CFN 高亮。");
+            if(a==ENTER_CFN)report("已确认 CFN 高亮，按 F 进入。");
             progress(LAMP_IDLE,routeLabels[route.step],0);
             continue;
         }

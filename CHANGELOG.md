@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## v0.6.2-preview · 未发布 / Unreleased
+
+修复综合菜单「资料」高亮时可能停住的问题。确认选中「资料」后只按一次 →，等待 CFN 稳定高亮再按 F。区分菜单识别、焦点移动和进入 CFN 的超时提示。已用模拟高亮做离线回归，待 Windows 实测。
+
+Handle the Profile highlight in the main menu. Send Right once, wait for stable CFN selection, then confirm. Timeout messages identify the failed step. Tested offline with a simulated highlight. Windows validation is pending.
+
 ## v0.6.1-preview · 未发布 / Unreleased
 
 仅保留「全自动录制」，移除从详情开始、F8 和倒计时。保留 F10 保存与 F12 停止。

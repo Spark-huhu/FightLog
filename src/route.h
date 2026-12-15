@@ -6,11 +6,11 @@
 enum RouteStep { FIND_ENTRY, WAIT_HOME, WAIT_GRID, WAIT_CFN_TILE, WAIT_NETWORK,
                  WAIT_REPLAY_CARD, WAIT_PERSONAL, WAIT_TAB, WAIT_FIRST, WAIT_WATCH, ROUTE_READY };
 enum RouteInput { NO_INPUT, TITLE_F, OPEN_GRID, POINT_CFN, ENTER_CFN, POINT_REPLAYS,
-                  ENTER_REPLAYS, POINT_FIRST, OPEN_FIRST, DETAIL_READY, NEXT_TAB, PREV_TAB };
+                  ENTER_REPLAYS, POINT_FIRST, OPEN_FIRST, DETAIL_READY, NEXT_TAB, PREV_TAB, RIGHT_TO_CFN };
 typedef struct {
     enum RouteStep step;
     enum RouteInput candidate;
-    int hits,expectedTab;
+    int hits,expectedTab,movedRight;
 } Route;
 
 static inline int meanRect(const Frame f,int x,int y,int w,int h){
@@ -35,9 +35,18 @@ static inline enum RouteInput routeEvidence(enum RouteStep s,const Frame f){
     if(s==FIND_ENTRY && patchScore(f,&titleWord)>=90 &&
        meanRect(f,5,46,53,75)<35 && meanRect(f,255,46,53,75)<35)return TITLE_F;
     if(s<=WAIT_HOME && similarity(f,HOME)>=82 && patchScore(f,&tabHint)>=80)return OPEN_GRID;
-    if((s==FIND_ENTRY || s==WAIT_GRID || s==WAIT_CFN_TILE) && similarity(f,MENU)>=94){
-        if(patchScore(f,&cfnTile)>=82 && meanRect(f,84,48,30,30)>145)return ENTER_CFN;
-        if(s!=WAIT_CFN_TILE && patchScore(f,&gridIcon)>=78)return POINT_CFN;
+    if(s==FIND_ENTRY || s==WAIT_GRID || s==WAIT_CFN_TILE){
+        int heading=similarity(f,MENU);
+        // The selected tile reverses its icon contrast. Use two other tiles
+        // as anchors, rather than matching the unselected Profile template.
+        if(heading>=78 && (heading>=94 || patchScore(f,&shopIcon)>=78)){
+            int profile=meanRect(f,44,48,30,30),cfn=meanRect(f,84,48,30,30);
+            if(profile>145 && cfn<100 && patchScore(f,&cfnIdle)>=76 &&
+               patchScore(f,&shopIcon)>=76)return RIGHT_TO_CFN;
+            if(cfn>145 && profile<110 && patchScore(f,&cfnTile)>=82)return ENTER_CFN;
+            if(s!=WAIT_CFN_TILE && profile<110 && cfn<110 &&
+               patchScore(f,&gridIcon)>=78)return POINT_CFN;
+        }
     }
     if((s==FIND_ENTRY || s==WAIT_NETWORK || s==WAIT_REPLAY_CARD) &&
         similarity(f,CFN)>=88 && patchScore(f,&replayCard)>=82){
@@ -61,12 +70,14 @@ static inline enum RouteInput routeEvidence(enum RouteStep s,const Frame f){
 }
 static inline enum RouteInput routeStep(Route *r,const Frame f){
     enum RouteInput a=routeEvidence(r->step,f);
+    if(a==RIGHT_TO_CFN && r->movedRight)a=NO_INPUT;
     if(r->step==WAIT_TAB && activeTab(f)!=r->expectedTab)a=NO_INPUT;
     if(!a || r->candidate!=a){r->candidate=a;r->hits=0;}
     // Let the title animation finish before the single confirmation.
     if(!a || ++r->hits<(a==TITLE_F?15:3))return NO_INPUT;
     static const enum RouteStep next[]={FIND_ENTRY,WAIT_HOME,WAIT_GRID,WAIT_CFN_TILE,
-        WAIT_NETWORK,WAIT_REPLAY_CARD,WAIT_PERSONAL,WAIT_FIRST,WAIT_WATCH,ROUTE_READY,WAIT_TAB,WAIT_TAB};
+        WAIT_NETWORK,WAIT_REPLAY_CARD,WAIT_PERSONAL,WAIT_FIRST,WAIT_WATCH,ROUTE_READY,WAIT_TAB,WAIT_TAB,WAIT_CFN_TILE};
+    if(a==RIGHT_TO_CFN)r->movedRight=1;
     if(a==NEXT_TAB || a==PREV_TAB)r->expectedTab=activeTab(f)+(a==NEXT_TAB?1:-1);
     r->step=next[a];r->hits=0;
     return a;

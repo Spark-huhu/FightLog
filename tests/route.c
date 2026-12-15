@@ -17,7 +17,35 @@ static void expect(Route *r,int i,enum RouteInput expected){
     assert(routeStep(r,f)==expected);
     for(int j=0;j<10;j++)assert(routeStep(r,f)==NO_INPUT);
 }
+// Reproduce the keyboard default by reversing only the Profile tile in the
+// user's menu frame. The source clip instead has the mouse between tiles.
+static void profileStart(enum RouteStep initial){
+    Route r={.step=initial};
+    sample(249);
+    for(int y=47;y<81;y++)for(int x=43;x<77;x++)f[y*320+x]=255-f[y*320+x];
+    assert(patchScore(f,&gridIcon)<78);
+    assert(routeStep(&r,f)==NO_INPUT && routeStep(&r,f)==NO_INPUT);
+    assert(routeStep(&r,f)==RIGHT_TO_CFN);
+    assert(r.step==WAIT_CFN_TILE);
+    for(int j=0;j<50;j++)assert(routeStep(&r,f)==NO_INPUT);
+    sample(250);
+    for(int j=0;j<10;j++)assert(routeStep(&r,f)==NO_INPUT);
+    expect(&r,253,ENTER_CFN);
+    assert(r.step==WAIT_NETWORK);
+    expect(&r,257,POINT_REPLAYS);
+}
 int main(void){
+    profileStart(FIND_ENTRY);
+    profileStart(WAIT_GRID);
+    profileStart(WAIT_CFN_TILE);
+    sample(249);
+    for(int y=47;y<81;y++)memset(f+y*320+43,190,34);
+    for(int y=93;y<109;y++)memset(f+y*320+90,0,20);
+    assert(routeEvidence(WAIT_GRID,f)==NO_INPUT);
+    rewind(stdin);
+    while(fread(f,1,PIX,stdin)==PIX)
+        assert(routeEvidence(WAIT_GRID,f)!=RIGHT_TO_CFN);
+    puts("Profile simulation OK: one Right, wait for CFN, no repeat or blind confirm");
     Route r={0};
     expect(&r,104,TITLE_F);
     expect(&r,230,OPEN_GRID);
