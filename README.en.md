@@ -1,4 +1,4 @@
-<img src="assets/fightlog-concept-d.png" width="96" alt="FightLog">
+<img src="assets/fightlog-rec.png" width="96" alt="FightLog">
 
 # FightLog · 拳迹
 

@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## 2026-12-15 · 图标 / Icon
+
+拳头左上方新增红色录制圆点，更新项目首页和 Windows 构建图标。
+
+Added a red recording dot above the fist on the left for the README and Windows executable.
+
 ## 2026-12-15 · 开源准备 / Open-source documentation
 
 采用 MIT 许可，增加中英文首页、使用指南、构建说明和测试范围。录制功能与 v0.4.0 相同。历史标签保持原样。
