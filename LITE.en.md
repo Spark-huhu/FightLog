@@ -10,7 +10,7 @@ A subtle fist appears behind the timer. The waveform shows about six seconds of 
 
 Sign into Steam, finish updates and use Simplified Chinese menus in a 16:9 borderless window. Enable both input histories and the frame meter, and disable looping and autoplay first. FightLog does not change these options or handle login, updates or agreements.
 
-1. Select single or batch mode and click 全自动启动. FightLog reuses an open game or runs D:\GAME\steam.exe -applaunch 1364780, falling back to the registered Steam link.
+1. Select single or batch mode and click 全自动录制. FightLog reuses an open game or runs D:\GAME\steam.exe -applaunch 1364780, falling back to the registered Steam link.
 2. It confirms the title once with F, opens the menu with Tab and moves the pointer over CFN and the replay card before confirming each highlight. It uses Q/E if needed and checks 我的回放 → 自己 and the first row before opening details and checking history. Starting at Watch Replay uses that entry.
 3. Keep the game focused and leave the controls alone. Unexpected screens can time out or stop the task. F12 stops the task and leaves the game open. Supervise one entry first. Relaunch FightLog for another batch.
 

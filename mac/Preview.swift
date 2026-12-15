@@ -199,7 +199,7 @@ struct Recorder: View {
                         .keyboardShortcut(KeyEquivalent("\u{F70D}"),modifiers:[]).frame(width:105,height:48).background(panel,in:RoundedRectangle(cornerRadius:11))
                 }
                 if !demo.active {
-                    Button("全自动启动"){begin(automatic:true)}
+                    Button("全自动录制"){begin(automatic:true)}
                         .frame(width:135,height:48).background(panel,in:RoundedRectangle(cornerRadius:11))
                 }
                 Button(action:{begin()}) {

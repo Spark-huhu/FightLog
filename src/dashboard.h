@@ -342,7 +342,7 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE prev,LPSTR args,int show){
     button(PLUS_ONE,L"+",402,352,38,35);
     button(SKIP_OLD,L"",350,398,90,36);
     button(OPEN_FOLDER,L"打开目录",350,439,90,33);
-    button(AUTO_RUN,L"全自动启动",24,521,180,48);
+    button(AUTO_RUN,L"全自动录制",24,521,180,48);
     button(ACTION,L"",212,521,228,48);
     loadMark();
     initLamp(dashboard);

@@ -4,7 +4,7 @@
 
 **Street Fighter 6 replay recorder** · [简体中文](README.md) · [User guide](LITE.en.md) · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
 
-Choose 全自动启动 to start through Steam and navigate to CFN, or press **F8** on Watch Replay. FightLog recognizes menu screens, sends keyboard input and saves each new match as a separate MP4. Enable both players’ input histories and the frame meter in the game before recording to keep them visible for review.
+Choose 全自动录制 to start through Steam and navigate to CFN, or press **F8** on Watch Replay. FightLog recognizes menu screens, sends keyboard input and saves each new match as a separate MP4. Enable both players’ input histories and the frame meter in the game before recording to keep them visible for review.
 
 **Windows v0.6.0-preview · Source only.** An earlier single-match build was tested on Windows. Automatic startup, batch recording and persistent duplicate checks have only been tested in offline simulations with a simulated second match. The repository does not include executables, FFmpeg or personal recordings.
 

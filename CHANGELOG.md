@@ -2,6 +2,8 @@
 
 ## v0.6.0-preview · 未发布 / Unreleased
 
+Mac 和 Windows 主按钮更名为「全自动录制」。The automatic mode button now reads 全自动录制 on Mac and Windows.
+
 全自动入口连接 Steam、标题确认、主菜单、CFN、精彩回放、我的回放与已有查重连录流程。保留 F8 和详情倒计时。Mac 新增流程演示。离线测试延长了短暂的高亮画面，并模拟相邻标签和第二场。Windows 实机待测。
 
 Automatic launch connects Steam, title confirmation and CFN navigation to the existing recorder. F8 and the detail countdown remain available. The Mac preview simulates the route. Offline tests hold brief highlights and simulate adjacent tabs and a second entry. Windows validation is pending.
