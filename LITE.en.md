@@ -1,13 +1,15 @@
-# FightLog v0.5.0-preview · User guide
+# FightLog v0.5.1-preview · User guide
 
 [简体中文](LITE.md) · [Requirements and account risk](README.en.md)
 
 In development builds, the top-left dot in the Windows notification area is white while idle, checking or finishing, red during capture, green when processing ends successfully (including all skipped), and yellow on errors or interruptions. Hover for details. REC starts at the first frame and resets per replay. The position includes skipped entries.
 
+A subtle fist appears behind the timer. The waveform shows about six seconds of game audio peaks and warns after about five seconds of silence. Size in decimal MB refers to the current video file without the separate audio track during capture and to the final MP4 after saving. The folder shortcut is disabled during countdown and recording to keep the game focused. The Mac preview uses simulated values and opens the local Movies folder.
+
 ## First run
 
 1. Use Simplified Chinese menus in 16:9. Bind F to confirm, Esc to back and Down to move down. Enable input histories and the frame meter in the game. Turn off replay looping and autoplay.
-2. Run SF6Lite-v0.5.0-preview.exe with a compatible ffmpeg.exe alongside it or on PATH. For batches, select 连续录制 and adjust the count with − / + (1–99). Disable duplicate checks to record old entries again. Loop protection stays on. Skipped entries count toward this limit.
+2. Run SF6Lite-v0.5.1-preview.exe with a compatible ffmpeg.exe alongside it or on PATH. For batches, select 连续录制 and adjust the count with − / + (1–99). Disable duplicate checks to record old entries again. Loop protection stays on. Skipped entries count toward this limit.
 3. In CFN → 精彩回放 → 我的回放, open the starting match and highlight 观看回放. Press F8, or click 5 秒后开始录制 in FightLog and switch back to the game within five seconds. F12 cancels the countdown. Keep the game focused and leave the controls alone.
 4. Each new match goes to `E:\游戏录制\SF6`. If more entries remain, FightLog selects 结束回放 (End Replay) after saving. For duplicates it backs out with Esc. It then moves down one row and opens the next entry. The last item stays on the end menu or the skipped details page.
 5. F10 saves the current clip and ends the batch. F12 stops early and tries to retain a partial clip. Switching away from the game during a batch also cancels it. Wait for MP4 finalization before closing the window.

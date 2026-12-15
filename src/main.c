@@ -17,6 +17,18 @@ static HANDLE input,output,child;
 static volatile LONG interrupt;
 static HWND dashboard,target;
 static DWORD targetPid;
+enum { UI_LEVEL=WM_APP+10, UI_BYTES };
+static void publishSize(const wchar_t *name,int final){
+    // Query written bytes without opening the file for reading or blocking FFmpeg.
+    HANDLE h=CreateFileW(name,FILE_READ_ATTRIBUTES,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
+                         NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+    LARGE_INTEGER bytes={0};
+    if(h!=INVALID_HANDLE_VALUE){
+        if(!GetFileSizeEx(h,&bytes))bytes.QuadPart=0;
+        CloseHandle(h);
+    }
+    PostMessageW(dashboard,UI_BYTES,final,(LPARAM)bytes.QuadPart);
+}
 static void report(const char *format,...);
 static void progress(enum Lamp lamp,const wchar_t *label,int seconds);
 static int down(int key){return (GetAsyncKeyState(key)&0x8000)!=0;}
@@ -121,7 +133,7 @@ static int run(void){
     return code;
 }
 static int recordOne(HWND hwnd,DWORD pid){
-    written=0;peak=0;
+    written=0;peak=windowPeak=0;
     SYSTEMTIME t;GetLocalTime(&t);
     swprintf(base,128,L"SF6_Spark_%04d%02d%02d_%02d%02d%02d_%03d",t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,t.wMilliseconds);
     swprintf(vid,160,L"%ls.video.mkv",base);swprintf(raw,160,L"%ls.pcm",base);
@@ -140,11 +152,17 @@ static int recordOne(HWND hwnd,DWORD pid){
     Lite state={0};ULONGLONG last=GetTickCount64();
     LONGLONG offset=0;
 
+    ULONGLONG meterAt=GetTickCount64();
     report("正在启动 NVENC，等待画面和游戏声音……");
     for(;;){
         if(stop() || (batchWindow && GetForegroundWindow()!=hwnd)){aborted=1;break;}
         if(down(VK_F10)){manual=1;break;}
         if(!drain()||WaitForSingleObject(child,0)!=WAIT_TIMEOUT||GetTickCount64()-last>12000){error=1;break;}
+        ULONGLONG now=GetTickCount64();
+        if(now-meterAt>=100){
+            PostMessageW(dashboard,UI_LEVEL,windowPeak,0);
+            meterAt=now;windowPeak=0;
+        }
         DWORD available=0,got=0;
         if(!PeekNamedPipe(output,NULL,0,NULL,&available,NULL)){error=1;break;}
         if(!available){WaitForSingleObject(audioEvent,5);continue;}
@@ -172,6 +190,7 @@ static int recordOne(HWND hwnd,DWORD pid){
         if(frames%2 || action==START_REPLAY){
             wchar_t label[64];
             recLabel(label,frames,session.visited+1,total);
+            publishSize(vid,0);
             progress(LAMP_CAPTURING,label,(frames-1)/2);
             report("%s",!ready?"等待开始":state.playing>1?"等待结束菜单":"等待回放数据栏");
         }
@@ -195,6 +214,7 @@ static int recordOne(HWND hwnd,DWORD pid){
         L"-af apad -shortest -c:a aac -b:a 192k -movflags +faststart %ls",vid,offset/1e7,raw,temp);
     if(!launch(0)||!waitChild(120000)||!MoveFileW(temp,out))return fail("封装失败，已保留临时文件及 ffmpeg.log。");
     DeleteFileW(vid);DeleteFileW(raw);
+    publishSize(out,1);
     char file[512];WideCharToMultiByte(CP_UTF8,0,out,-1,file,sizeof(file),NULL,NULL);
     report("已保存 E:\\游戏录制\\SF6\\%s\n",file);
     if(aborted||manual){savedManual=manual;return 2;}

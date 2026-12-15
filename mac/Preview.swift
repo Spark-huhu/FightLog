@@ -5,6 +5,26 @@ private let muted = Color(white:0.68)
 private let panel = Color(white:0.122)
 private let red = Color(red:1,green:0.25,blue:0.3)
 
+private struct Signal: View {
+    let running: Bool
+    var body: some View {
+        TimelineView(.periodic(from:.now,by:running ? 0.1 : 3600)) { clock in
+            Canvas { context,size in
+                let step = size.width/60
+                let tick = Int(clock.date.timeIntervalSince1970*10)%10000
+                for i in 0..<60 {
+                    let t = Double(tick+i)
+                    let pulse = abs(sin(t*0.19)*cos(t*0.67))
+                    let h: CGFloat = running ? 4+22*CGFloat(pulse) : (i%5 == 0 ? 15 : 7)
+                    let bar = CGRect(x:step*CGFloat(i)+1,y:(size.height-h)*CGFloat(0.5),width:3,height:h)
+                    context.fill(Path(roundedRect:bar,cornerRadius:1.5),
+                                 with:.color(running ? orange : Color(white:0.33)))
+                }
+            }
+        }.frame(height:28).accessibilityLabel(running ? "模拟声音波形" : "等待音频")
+    }
+}
+
 struct Recorder: View {
     @State var demo = Demo()
     @State var batch = false
@@ -12,6 +32,20 @@ struct Recorder: View {
     @State var unique = true
     @State var help = false
     @State var run = 0
+    @State private var folderError = false
+    var folderRow: some View {
+        Button {
+            guard let url = FileManager.default.urls(for:.moviesDirectory,in:.userDomainMask).first,
+                  NSWorkspace.shared.open(url) else { folderError = true; return }
+        } label: {
+            HStack {
+                Label("影片（Mac 演示目录）",systemImage:"folder")
+                Spacer()
+                Label("打开目录",systemImage:"arrow.up.right").foregroundStyle(orange)
+            }.contentShape(Rectangle())
+        }.disabled(demo.active)
+         .alert("无法打开影片目录",isPresented:$folderError){ Button("好") {} }
+    }
     var lamp: Color {
         switch demo.phase {
         case .rec: return red
@@ -50,6 +84,31 @@ struct Recorder: View {
             }
         }
     }
+    private var backdrop: some View {
+        ZStack {
+            Color(red:0.064,green:0.067,blue:0.081)
+            RadialGradient(colors:[orange.opacity(0.24),.clear],
+                           center:UnitPoint(x:0.87,y:0.01),startRadius:0,endRadius:290)
+            Canvas { context, size in
+                // Angled film strips fade before reaching the controls.
+                let fade = GraphicsContext.Shading.linearGradient(
+                    Gradient(colors:[orange.opacity(0.19),orange.opacity(0)]),
+                    startPoint:.zero,endPoint:CGPoint(x:0,y:215))
+                for (offset,width) in [(0.0,42.0),(50,5),(65,13),(88,2)] {
+                    let x = size.width - 87 + offset
+                    var strip = Path()
+                    strip.move(to:CGPoint(x:x,y:0))
+                    strip.addLine(to:CGPoint(x:x+width,y:0))
+                    strip.addLine(to:CGPoint(x:x+width-160,y:215))
+                    strip.addLine(to:CGPoint(x:x-160,y:215))
+                    strip.closeSubpath()
+                    context.fill(strip,with:fade)
+                }
+            }
+            RadialGradient(colors:[Color.indigo.opacity(0.10),.clear],
+                           center:.bottomLeading,startRadius:0,endRadius:310)
+        }.allowsHitTesting(false)
+    }
     var monitor: some View {
         VStack(spacing:14) {
             HStack {
@@ -60,18 +119,24 @@ struct Recorder: View {
             }
             Text(String(format:"00:%02d:%02d",demo.seconds/60,demo.seconds%60))
                 .font(.system(size:54,weight:.medium,design:.rounded)).monospacedDigit()
-            HStack(spacing:3) {
-                ForEach(0..<60,id:\.self) { i in
-                    Capsule().fill(i < demo.seconds*10 ? orange : Color(white:0.29))
-                        .frame(height:i%5 == 0 ? 15 : 7)
-                }
-            }.frame(height:16)
+            Signal(running:demo.phase == .rec)
             HStack {
                 Label("新录 \(demo.saved) 场",systemImage:"film")
                 Spacer()
+                Text(demo.seconds == 0 ? "— MB" : String(format:"模拟 %.1f MB",Double(demo.seconds)*1.52))
+                    .monospacedDigit().foregroundStyle(.white)
+                Spacer()
                 Label("跳过 \(demo.skipped) 场",systemImage:"forward.end")
             }.foregroundStyle(muted)
-        }.padding(20).background(LinearGradient(colors:[Color(white:0.15),panel],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:16))
+        }.padding(20)
+         .background(alignment:.trailing) {
+             Image("logo").resizable().frame(width:308,height:308)
+                 .frame(width:202,height:180).clipped()
+                 .offset(x:46).opacity(0.085).blendMode(.plusLighter)
+                 .accessibilityHidden(true)
+         }
+         .clipShape(RoundedRectangle(cornerRadius:16))
+         .background(LinearGradient(colors:[Color(red:0.19,green:0.17,blue:0.17),Color(red:0.13,green:0.13,blue:0.15),Color(white:0.096)],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:16))
          .overlay(RoundedRectangle(cornerRadius:16).stroke(.white.opacity(0.09)))
     }
     func begin() {
@@ -113,6 +178,7 @@ struct Recorder: View {
                 }
             }.disabled(demo.active).onChange(of:count){_ in resetStats()}.onChange(of:unique){_ in resetStats()}
             Divider()
+            folderRow
             HStack {
                 Label("NVENC",systemImage:"cpu")
                 Spacer()
@@ -135,8 +201,8 @@ struct Recorder: View {
                      .foregroundStyle(Color.black).contentShape(Rectangle())
                 }.keyboardShortcut(demo.active ? KeyEquivalent("\u{F70F}") : KeyEquivalent("\u{F70B}"),modifiers:[])
             }
-            Text("模拟演示 · 每场 6 秒 · 不生成录像文件").font(.caption).foregroundStyle(muted)
-        }.buttonStyle(.plain).padding(24).frame(width:464).background(Color(white:0.078))
+            Text("波形与大小为模拟数据 · 每场 6 秒 · 不写入文件").font(.caption).foregroundStyle(muted)
+        }.buttonStyle(.plain).padding(24).frame(width:464).background { backdrop }
          .preferredColorScheme(.dark).foregroundStyle(.white)
          .task(id:run) {
              while demo.active {

@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## v0.5.1-preview · 未发布 / Unreleased
+
+计时器右侧加入拳头暗纹。橙色波形显示最近约 6 秒的游戏音频峰值，连续约 5 秒无信号会提示。录制时显示当前视频临时文件的大小（不含独立音轨），保存后显示 MP4 大小，按十进制 MB 计算。为保持游戏焦点，倒计时及录制期间无法打开目录。Mac 预览使用模拟数据，目录按钮打开本机「影片」文件夹。
+
+A subtle fist appears behind the timer. The waveform shows about six seconds of game audio peaks and warns after about five seconds of silence. Size in decimal MB refers to the current video file without the separate audio track during capture and to the final MP4 after saving. The folder shortcut is disabled during countdown and recording to keep the game focused. The Mac preview uses simulated values and opens the local Movies folder.
+
 ## v0.5.0-preview · 未发布 / Unreleased
 
 Windows 窗口与 Mac 原型右上角新增作者署名「by Spark」。

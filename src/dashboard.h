@@ -1,11 +1,14 @@
 #pragma once
 #include <process.h>
 #include "start.h"
+#include "meter.h"
+static AudioMeter levels;
+static wchar_t sizeText[32]=L"— MB";
 static ULONGLONG deadlineMs;
 static int remaining;
 
 // Only the UI thread touches HWND controls. The recorder posts immutable snapshots.
-enum { UPDATE=WM_APP+1, UI_FINISHED, SINGLE=101, BATCH, MINUS_ONE, PLUS_ONE, SKIP_OLD, ACTION };
+enum { UPDATE=WM_APP+1, UI_FINISHED, SINGLE=101, BATCH, MINUS_ONE, PLUS_ONE, SKIP_OLD, OPEN_FOLDER, ACTION };
 typedef struct {
     int saved,skipped,seconds;
     enum Lamp lamp;
@@ -14,6 +17,9 @@ typedef struct {
 static Snapshot view={.label=L"等待录制",.note=L"在「我的回放」高亮「观看回放」，保持游戏在前台按 F8。"};
 static int active,uiFinished,batchMode,amount=5,skipOld=1,closing,wasHeld;
 static HICON brand;
+static HDC markDC;
+static HBITMAP markBitmap;
+static HGDIOBJ markOld;
 static HFONT fonts[4];
 static int dpi;
 static const COLORREF bg=RGB(20,20,22),card=RGB(34,34,37),muted=RGB(177,177,184),
@@ -72,15 +78,36 @@ static void caption(HDC dc,int x,int y,int w,int h,int font,COLORREF color,const
 }
 #define CENTER_TEXT (DT_SINGLELINE|DT_CENTER|DT_VCENTER)
 #define LEFT_TEXT (DT_SINGLELINE|DT_LEFT|DT_VCENTER)
+// Cache the central fist only. The film sprockets stay outside the source crop.
+static void loadMark(void){
+    HICON icon=(HICON)LoadImageW(GetModuleHandleW(NULL),MAKEINTRESOURCEW(1),IMAGE_ICON,256,256,0);
+    if(!icon)return;
+    HDC screen=GetDC(NULL);
+    markDC=CreateCompatibleDC(screen);
+    markBitmap=CreateCompatibleBitmap(screen,256,256);
+    ReleaseDC(NULL,screen);
+    if(markDC && markBitmap){
+        markOld=SelectObject(markDC,markBitmap);
+        DrawIconEx(markDC,0,0,icon,256,256,0,NULL,DI_NORMAL);
+    }
+    DestroyIcon(icon);
+}
 static void paintDashboard(HDC dc){
     wchar_t buf[96];
-    block(dc,0,0,466,590,0,bg);
+    block(dc,0,0,466,616,0,bg);
     DrawIconEx(dc,px(24),px(22),brand,px(48),px(48),0,NULL,DI_NORMAL);
     caption(dc,84,20,265,28,2,ink,L"拳迹  FightLog",LEFT_TEXT);
     caption(dc,84,48,300,22,0,muted,L"街霸 6 自动回放录制助手",LEFT_TEXT);
     caption(dc,304,20,136,28,0,accent,L"by Spark",DT_RIGHT|DT_VCENTER|DT_SINGLELINE);
     caption(dc,304,48,136,22,0,muted,L"NVENC  H.264",DT_RIGHT|DT_VCENTER|DT_SINGLELINE);
     block(dc,24,89,416,190,16,card);
+    if(markOld){
+        BLENDFUNCTION faint={AC_SRC_OVER,0,19,0};
+        int saved=SaveDC(dc);
+        IntersectClipRect(dc,px(245),px(102),px(440),px(267));
+        AlphaBlend(dc,px(282),px(96),px(205),px(183),markDC,43,52,167,149,faint);
+        RestoreDC(dc,saved);
+    }
     COLORREF color=view.lamp==LAMP_CAPTURING?alert:view.lamp==LAMP_DONE?RGB(70,220,146):
         view.lamp==LAMP_WARNING?RGB(255,202,65):muted;
     block(dc,44,111,11,11,6,color);
@@ -90,10 +117,15 @@ static void paintDashboard(HDC dc){
     caption(dc,279,103,141,26,0,muted,buf,DT_SINGLELINE|DT_RIGHT|DT_VCENTER);
     swprintf(buf,96,L"%02d:%02d:%02d",view.seconds/3600,view.seconds/60%60,view.seconds%60);
     caption(dc,24,132,416,73,3,ink,buf,CENTER_TEXT);
-    for(int i=0;i<60;i++){
-        int h=i%5?7:15;
-        block(dc,54+i*6,216-h/2,3,h,1,i<view.seconds%60?accent:RGB(83,83,90));
+    int recording=view.lamp==LAMP_CAPTURING;
+    for(int i=0;i<BAR_COUNT;i++){
+        int level=recording?levels.bars[i]:0;
+        int h=recording?3+level*2:(i%5?7:15);
+        block(dc,54+i*6,216-h/2,3,h,1,level?accent:RGB(83,83,90));
     }
+    if(recording && levels.quietTicks>=QUIET_TICKS)
+        caption(dc,111,103,163,26,0,RGB(255,195,57),L"5 秒未检测到声音",LEFT_TEXT);
+    caption(dc,150,234,164,28,0,muted,sizeText,CENTER_TEXT);
     swprintf(buf,96,L"新录 %d 场",view.saved);
     caption(dc,44,234,170,28,1,ink,buf,LEFT_TEXT);
     swprintf(buf,96,L"跳过 %d 场",view.skipped);
@@ -102,13 +134,14 @@ static void paintDashboard(HDC dc){
     swprintf(buf,96,L"%d",batchMode?amount:1);
     caption(dc,328,352,74,35,2,ink,buf,CENTER_TEXT);
     caption(dc,25,398,256,36,1,ink,L"自动跳过已录回放",LEFT_TEXT);
-    caption(dc,25,446,414,45,0,muted,view.note,DT_WORDBREAK);
-    caption(dc,20,550,424,25,0,muted,L"仅游戏声音    ·    F10 保存并结束    ·    F12 紧急停止",CENTER_TEXT);
+    caption(dc,25,439,305,33,0,muted,folder,LEFT_TEXT);
+    caption(dc,25,477,414,41,0,muted,view.note,DT_WORDBREAK);
+    caption(dc,20,576,424,25,0,muted,L"仅游戏声音    ·    F10 保存并结束    ·    F12 紧急停止",CENTER_TEXT);
 }
 static void layoutButtons(void){
     for(int id=SINGLE;id<=ACTION;id++){
         HWND b=GetDlgItem(dashboard,id);
-        int enabled=id==ACTION || (!active && !uiFinished && !deadlineMs &&
+        int enabled=id==ACTION || (id==OPEN_FOLDER&&!active&&!deadlineMs) || (!active && !uiFinished && !deadlineMs &&
             (id!=MINUS_ONE || (batchMode && amount>1)) &&
             (id!=PLUS_ONE || (batchMode && amount<MAX_MATCHES)));
         EnableWindow(b,enabled);
@@ -173,10 +206,10 @@ static LRESULT CALLBACK dashboardProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         PAINTSTRUCT paint;
         HDC dc=BeginPaint(hwnd,&paint);
         HDC mem=CreateCompatibleDC(dc);
-        HBITMAP bmp=CreateCompatibleBitmap(dc,px(466),px(590));
+        HBITMAP bmp=CreateCompatibleBitmap(dc,px(466),px(616));
         HGDIOBJ old=SelectObject(mem,bmp);
         paintDashboard(mem);
-        BitBlt(dc,0,0,px(464),px(588),mem,0,0,SRCCOPY);
+        BitBlt(dc,0,0,px(464),px(614),mem,0,0,SRCCOPY);
         SelectObject(mem,old);DeleteObject(bmp);DeleteDC(mem);
         EndPaint(hwnd,&paint);return 0;
     }
@@ -202,7 +235,15 @@ static LRESULT CALLBACK dashboardProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         return 0;
     }
     case WM_COMMAND:
-        if(LOWORD(wp)==ACTION){
+        if(LOWORD(wp)==OPEN_FOLDER){
+            if(active||deadlineMs)return 0;
+            DWORD attrs=GetFileAttributesW(folder);
+            if(attrs==INVALID_FILE_ATTRIBUTES || !(attrs&FILE_ATTRIBUTE_DIRECTORY) ||
+               (INT_PTR)ShellExecuteW(hwnd,L"open",folder,NULL,NULL,SW_SHOWNORMAL)<=32){
+                wcscpy(view.note,L"无法打开录像目录。请检查 E 盘，首次录制时会自动创建目录。");
+                InvalidateRect(hwnd,NULL,FALSE);
+            }
+        }else if(LOWORD(wp)==ACTION){
             if(uiFinished)DestroyWindow(hwnd);
             else if(active)InterlockedExchange(&interrupt,1);
             else if(deadlineMs)cancelCountdown();
@@ -222,12 +263,27 @@ static LRESULT CALLBACK dashboardProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
             layoutButtons();
         }
         return 0;
+    case UI_BYTES:
+        sizeLabel(sizeText,(unsigned long long)lp,(int)wp);
+        InvalidateRect(hwnd,NULL,FALSE);
+        return 0;
+    case UI_LEVEL:
+        pushLevel(&levels,(int)wp);
+        if(view.lamp==LAMP_CAPTURING && !IsIconic(hwnd)){
+            RECT band={px(41),px(102),px(423),px(232)};
+            InvalidateRect(hwnd,&band,FALSE);
+        }
+        return 0;
     case UPDATE:{
         Snapshot *s=(Snapshot*)lp;
         view.saved=s->saved;view.skipped=s->skipped;
         if(*s->label){
             wcscpy(view.label,s->label);
             view.lamp=s->lamp;
+            if(s->lamp==LAMP_IDLE && s->seconds==0){
+                ZeroMemory(&levels,sizeof levels);
+                sizeLabel(sizeText,0,0);
+            }
             if(s->seconds>=0)view.seconds=s->seconds;
             showLamp(view.lamp,view.label);
         }
@@ -271,7 +327,7 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE prev,LPSTR args,int show){
     cls.lpfnWndProc=dashboardProc;cls.lpszClassName=L"FightLogRecorder";
     if(!RegisterClassW(&cls))return 1;
     DWORD style=WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_CLIPCHILDREN;
-    RECT r={0,0,px(464),px(588)};
+    RECT r={0,0,px(464),px(614)};
     AdjustWindowRect(&r,style,FALSE);
     dashboard=CreateWindowW(cls.lpszClassName,L"FightLog",style,CW_USEDEFAULT,CW_USEDEFAULT,
         r.right-r.left,r.bottom-r.top,NULL,NULL,instance,NULL);
@@ -281,7 +337,9 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE prev,LPSTR args,int show){
     button(MINUS_ONE,L"−",290,352,38,35);
     button(PLUS_ONE,L"+",402,352,38,35);
     button(SKIP_OLD,L"",350,398,90,36);
-    button(ACTION,L"",24,495,416,48);
+    button(OPEN_FOLDER,L"打开目录",350,439,90,33);
+    button(ACTION,L"",24,521,416,48);
+    loadMark();
     initLamp(dashboard);
     layoutButtons();
     ShowWindow(dashboard,show);
@@ -291,6 +349,9 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE prev,LPSTR args,int show){
         if(!IsDialogMessageW(dashboard,&m)){TranslateMessage(&m);DispatchMessageW(&m);}
     }
     for(int i=0;i<4;i++)DeleteObject(fonts[i]);
+    if(markOld)SelectObject(markDC,markOld);
+    if(markBitmap)DeleteObject(markBitmap);
+    if(markDC)DeleteDC(markDC);
     if(brand)DestroyIcon(brand);
     CloseHandle(lock);
     return 0;

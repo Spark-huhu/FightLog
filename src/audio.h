@@ -82,7 +82,7 @@ static LONGLONG clock100ns(void){
 }
 static FILE *pcm;
 static LONGLONG origin,written;
-static int peak;
+static int peak,windowPeak;
 static int drain(void){
     static BYTE zero[19200];
     for(;;){
@@ -107,6 +107,7 @@ static int drain(void){
         }else{
             for(UINT32 i=0;i<2*n;i++){
                 int s=abs(((short*)buf)[i]);if(s>peak)peak=s;
+                if(s>windowPeak)windowPeak=s;
             }
             if(fwrite(buf,4,n,pcm)!=n)return 0;
         }
