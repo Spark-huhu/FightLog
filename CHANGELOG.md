@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## v0.6.1-preview · 未发布 / Unreleased
+
+仅保留「全自动录制」，移除从详情开始、F8 和倒计时。保留 F10 保存与 F12 停止。
+
+Automatic recording is now the only start option. Removed direct detail entry, F8 and the countdown. F10 and F12 remain available.
+
 ## v0.6.0-preview · 未发布 / Unreleased
 
 Mac 和 Windows 主按钮更名为「全自动录制」。The automatic mode button now reads 全自动录制 on Mac and Windows.

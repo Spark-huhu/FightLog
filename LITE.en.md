@@ -1,24 +1,24 @@
-# FightLog v0.6.0-preview · User guide
+# FightLog v0.6.1-preview · User guide
 
 [简体中文](LITE.md) · [Requirements and account risk](README.en.md)
 
 In development builds, the top-left dot in the Windows notification area is white while idle, checking or finishing, red during capture, green when processing ends successfully (including all skipped), and yellow on errors or interruptions. Hover for details. REC starts at the first frame and resets per replay. The position includes skipped entries.
 
-A subtle fist appears behind the timer. The waveform shows about six seconds of game audio peaks and warns after about five seconds of silence. Size in decimal MB refers to the current video file without the separate audio track during capture and to the final MP4 after saving. The folder shortcut is disabled during countdown and recording to keep the game focused. The Mac preview uses simulated values and opens the local Movies folder.
+A subtle fist appears behind the timer. The waveform shows about six seconds of game audio peaks and warns after about five seconds of silence. Size in decimal MB refers to the current video file without the separate audio track during capture and to the final MP4 after saving. The folder shortcut is disabled during recording to keep the game focused. The Mac preview uses simulated values and opens the local Movies folder.
 
 ## Experimental automatic start
 
 Sign into Steam, finish updates and use Simplified Chinese menus in a 16:9 borderless window. Enable both input histories and the frame meter, and disable looping and autoplay first. FightLog does not change these options or handle login, updates or agreements.
 
 1. Select single or batch mode and click 全自动录制. FightLog reuses an open game or runs D:\GAME\steam.exe -applaunch 1364780, falling back to the registered Steam link.
-2. It confirms the title once with F, opens the menu with Tab and moves the pointer over CFN and the replay card before confirming each highlight. It uses Q/E if needed and checks 我的回放 → 自己 and the first row before opening details and checking history. Starting at Watch Replay uses that entry.
+2. It confirms the title once with F, opens the menu with Tab and moves the pointer over CFN and the replay card before confirming each highlight. It uses Q/E if needed and checks 我的回放 → 自己 and the first row before opening details and checking history.
 3. Keep the game focused and leave the controls alone. Unexpected screens can time out or stop the task. F12 stops the task and leaves the game open. Supervise one entry first. Relaunch FightLog for another batch.
 
-## Start from replay details
+## Recording settings and controls
 
 1. Use Simplified Chinese menus in 16:9. Bind F to confirm, Esc to back and Down to move down. Enable input histories and the frame meter in the game. Turn off replay looping and autoplay.
-2. Run SF6Lite-v0.6.0-preview.exe with a compatible ffmpeg.exe alongside it or on PATH. For batches, select 连续录制 and adjust the count with − / + (1–99). Disable duplicate checks to record old entries again. Loop protection stays on. Skipped entries count toward this limit.
-3. In CFN → 精彩回放 → 我的回放, open the starting match and highlight 观看回放. Press F8, or click 从详情开始（5 秒） in FightLog and switch back to the game within five seconds. F12 cancels the countdown. Keep the game focused and leave the controls alone.
+2. Run SF6Lite-v0.6.1-preview.exe with a compatible ffmpeg.exe alongside it or on PATH. For batches, select 连续录制 and adjust the count with − / + (1–99). Disable duplicate checks to record old entries again. Loop protection stays on. Skipped entries count toward this limit.
+3. Start from Steam or the main menu. If a replay detail page is open, return to the main menu first.
 4. Each new match goes to `E:\游戏录制\SF6`. If more entries remain, FightLog selects 结束回放 (End Replay) after saving. For duplicates it backs out with Esc. It then moves down one row and opens the next entry. The last item stays on the end menu or the skipped details page.
 5. F10 saves the current clip and ends the batch. F12 stops early and tries to retain a partial clip. Switching away from the game during a batch also cancels it. Wait for MP4 finalization before closing the window.
 

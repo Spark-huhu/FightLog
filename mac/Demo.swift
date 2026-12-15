@@ -4,8 +4,8 @@ struct Demo {
     var index = 1, total = 1, saved = 0, skipped = 0, seconds = 0
     var dedup = true, manual = false
     var active: Bool { ![.idle,.done,.stopped].contains(phase) }
-    mutating func start(_ count:Int, _ unique:Bool, automatic:Bool = false) {
-        self = Demo(phase:automatic ? .steam : .check,total:min(99,max(1,count)),dedup:unique)
+    mutating func start(_ count:Int, _ unique:Bool) {
+        self = Demo(phase:.steam,total:min(99,max(1,count)),dedup:unique)
     }
     mutating func tick() {
         switch phase {

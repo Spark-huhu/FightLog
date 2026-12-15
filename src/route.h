@@ -53,7 +53,7 @@ static inline enum RouteInput routeEvidence(enum RouteStep s,const Frame f){
             if(row>0 && s!=WAIT_FIRST)return POINT_FIRST;
         }
     }
-    if(s==WAIT_WATCH || s==FIND_ENTRY){
+    if(s==WAIT_WATCH){
         static const Patch detail={33,21,20,9,ref_detail};
         if(patchScore(f,&detail)>=82 && similarity(f,WATCH)>=88)return DETAIL_READY;
     }

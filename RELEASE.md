@@ -11,7 +11,7 @@ Run `build.cmd` in a Visual Studio x64 Native Tools prompt, or cross-compile on 
 ```sh
 mkdir -p release
 zig rc /fo release/icon.res src/icon.rc
-zig cc -target x86_64-windows-gnu -Os -s src/main.c release/icon.res -Wl,--subsystem,windows -luser32 -lgdi32 -lmsimg32 -lole32 -lshell32 -o release/SF6Lite-v0.6.0-preview.exe
+zig cc -target x86_64-windows-gnu -Os -s src/main.c release/icon.res -Wl,--subsystem,windows -luser32 -lgdi32 -lmsimg32 -lole32 -lshell32 -o release/SF6Lite-v0.6.1-preview.exe
 ```
 
 ## Mac 模拟器和测试 · Mac simulator and tests
@@ -23,7 +23,6 @@ On Apple Silicon with macOS 13 or newer, install Swift, FFmpeg with libx264, ffp
 ```sh
 cc tests/task.c -o /tmp/fightlog-task && /tmp/fightlog-task
 cc tests/meter.c -o /tmp/fightlog-meter && /tmp/fightlog-meter
-cc tests/start.c -o /tmp/fightlog-start && /tmp/fightlog-start
 cc tests/watch.c -o /tmp/fightlog-watch && /tmp/fightlog-watch
 python3 tests/media.py
 bash mac/build.sh

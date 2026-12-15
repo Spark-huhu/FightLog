@@ -146,9 +146,9 @@ struct Recorder: View {
          .background(LinearGradient(colors:[Color(red:0.19,green:0.17,blue:0.17),Color(red:0.13,green:0.13,blue:0.15),Color(white:0.096)],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:16))
          .overlay(RoundedRectangle(cornerRadius:16).stroke(.white.opacity(0.09)))
     }
-    func begin(automatic:Bool = false) {
+    func begin() {
         if demo.active { demo.stop(); return }
-        demo.start(batch ? count : 1,unique,automatic:automatic)
+        demo.start(batch ? count : 1,unique)
         run += 1
     }
     func resetStats() { if !demo.active { demo = Demo() } }
@@ -198,19 +198,17 @@ struct Recorder: View {
                     Button("保存并结束"){demo.finish()}.disabled(demo.phase != .rec)
                         .keyboardShortcut(KeyEquivalent("\u{F70D}"),modifiers:[]).frame(width:105,height:48).background(panel,in:RoundedRectangle(cornerRadius:11))
                 }
-                if !demo.active {
-                    Button("全自动录制"){begin(automatic:true)}
-                        .frame(width:135,height:48).background(panel,in:RoundedRectangle(cornerRadius:11))
-                }
                 Button(action:{begin()}) {
                     HStack {
                         Image(systemName:demo.active ? "stop.fill" : "record.circle")
-                        Text(demo.active ? "紧急停止" : "从详情开始").fontWeight(.bold)
-                        Text(demo.active ? "F12" : "F8").font(.caption.bold()).padding(4).background(.black.opacity(0.13),in:RoundedRectangle(cornerRadius:4))
+                        Text(demo.active ? "紧急停止" : "全自动录制").fontWeight(.bold)
+                        if demo.active {
+                            Text("F12").font(.caption.bold()).padding(4).background(.black.opacity(0.13),in:RoundedRectangle(cornerRadius:4))
+                        }
                     }.font(.system(size:16)).frame(maxWidth:.infinity).frame(height:48)
                      .background(demo.active ? red : orange,in:RoundedRectangle(cornerRadius:11))
                      .foregroundStyle(Color.black).contentShape(Rectangle())
-                }.keyboardShortcut(demo.active ? KeyEquivalent("\u{F70F}") : KeyEquivalent("\u{F70B}"),modifiers:[])
+                }.keyboardShortcut(demo.active ? KeyboardShortcut(KeyEquivalent("\u{F70F}"),modifiers:[]) : nil)
             }
             Text("波形与大小为模拟数据 · 每场 6 秒 · 不写入文件").font(.caption).foregroundStyle(muted)
         }.buttonStyle(.plain).padding(24).frame(width:464).background { backdrop }

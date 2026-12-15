@@ -12,7 +12,7 @@ static const wchar_t folder[]=L"E:\\游戏录制\\SF6";
 static wchar_t ff[MAX_PATH],path[MAX_PATH],cmd[4096],base[128],vid[160],raw[160],out[160],temp[160];
 static Frame live;
 static Session session;
-static int total=1,completed,savedManual,automatic;
+static int total=1,completed,savedManual;
 static HWND batchWindow;
 static HANDLE input,output,child;
 static volatile LONG interrupt;
@@ -111,10 +111,10 @@ static int run(void){
         return fail("找不到 ffmpeg.exe，请放到助手旁或加入 PATH。");
     SHCreateDirectoryExW(NULL,folder,NULL);
     if(!SetCurrentDirectoryW(folder))return fail("无法访问 E:\\游戏录制\\SF6");
-    if(automatic && !awaitGame())return 2;
+    if(!awaitGame())return 2;
     HWND hwnd=target;
     DWORD pid=targetPid;
-    if(automatic||total>1)batchWindow=hwnd;
+    batchWindow=hwnd;
     int code=0;
     while(session.visited<total){
         if(stop()||GetForegroundWindow()!=hwnd||game(hwnd)!=pid){code=2;break;}
@@ -237,7 +237,7 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
         L"-map [p] -fps_mode passthrough -c:v rawvideo -threads 1 -flush_packets 1 -f rawvideo pipe:1",
         (unsigned long long)(UINT_PTR)hwnd);
     if(!launch(1))return 0;
-    int navigating=automatic && !session.visited;
+    int navigating=!session.visited;
     Route route={0};
     if(navigating){
         progress(LAMP_IDLE,routeLabels[0],0);

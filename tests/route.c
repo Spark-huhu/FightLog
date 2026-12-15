@@ -52,7 +52,9 @@ int main(void){
         expect(&other,300,OPEN_FIRST);
     }
     r=(Route){0};
-    expect(&r,325,DETAIL_READY);
+    sample(325);
+    for(int i=0;i<20;i++)assert(routeStep(&r,f)==NO_INPUT);
+    assert(r.step==FIND_ENTRY);
     // Replay the entire clip. The human hovered very briefly, so hold the
     // two transient selection frames to model a stationary mouse at 5 Hz.
     Route timeline={0};
@@ -71,5 +73,5 @@ int main(void){
         }
     }
     assert(next==8 && timeline.step==ROUTE_READY);
-    puts("Route OK: held selections, transitions, wrong tab, match frames, detail entry");
+    puts("Route OK: held selections, transitions, wrong tab, match frames, direct detail blocked");
 }
