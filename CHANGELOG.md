@@ -1,14 +1,18 @@
 # 版本记录 · Changelog
 
-## 未发布 / Unreleased
+## v0.5.0-preview · 未发布 / Unreleased
+
+Windows 深色窗口接入录制流程。可选单场或连录、调整检查条数、关闭跨次查重。游戏前台按 F8 或在助手中点击倒计时启动。每次运行处理一批，下一批需重新打开。Windows 实机界面和游戏录制待测。
+
+The new native Windows window controls the recorder. Choose single or batch mode, change the entry count and optionally disable history checks. Start with F8 in the game or a five-second countdown. Relaunch for another batch. Windows UI and capture tests are pending.
 
 Apple Silicon Mac 可运行 `bash mac/preview.sh` 构建独立界面预览。每场模拟 6 秒，开启查重时跳过第 2 条。不会操作游戏或生成录像。
 
 Run `bash mac/preview.sh` on Apple Silicon to build the standalone UI preview. It simulates six seconds per replay and skips entry two when deduplication is enabled. It never controls the game or writes recordings.
 
-左上第一格胶片孔改为圆形状态灯。Windows 通知区显示状态，控制台及标题显示每场 REC 计时和当前条目。
+左上第一格胶片孔改为圆形状态灯。Windows 通知区显示状态，窗口及标题显示每场 REC 计时和当前条目。
 
-The top-left film perforation doubles as a status light in the Windows notification area. The console and title show a per-replay REC timer and the current list position.
+The top-left film perforation doubles as a status light in the Windows notification area. The window and title show a per-replay REC timer and the current list position.
 
 ## 2026-12-15 · 图标 / Icon
 

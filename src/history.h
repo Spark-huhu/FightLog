@@ -99,7 +99,7 @@ static inline int findMovie(const Frame f,char file[52]){
 
 typedef struct {
     MatchKey seen[MAX_MATCHES];
-    int visited,skipped;
+    int visited,skipped,allowRerecord;
 } Session;
 enum Decision { BAD_IMAGE, LOOPED, IO_ERROR, RECORD_NEW, VERIFY_BACK, ALL_DONE, GO_BACK };
 static inline enum Decision decide(Session *s,int limit,const Frame f,int verify,char file[52]){
@@ -110,6 +110,7 @@ static inline enum Decision decide(Session *s,int limit,const Frame f,int verify
     if(s->visited>=limit || limit>MAX_MATCHES)return ALL_DONE;
     if(!captureKey(&s->seen[s->visited],f))return BAD_IMAGE;
     for(int i=0;i<s->visited;i++)if(matchesKey(&s->seen[i],f))return LOOPED;
+    if(s->allowRerecord)return RECORD_NEW;
     int found=findMovie(f,file);
     if(found<0)return IO_ERROR;
     if(!found)return RECORD_NEW;

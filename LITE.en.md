@@ -1,4 +1,4 @@
-# FightLog v0.4.0 · User guide
+# FightLog v0.5.0-preview · User guide
 
 [简体中文](LITE.md) · [Requirements and account risk](README.en.md)
 
@@ -7,10 +7,10 @@ In development builds, the top-left dot in the Windows notification area is whit
 ## First run
 
 1. Use Simplified Chinese menus in 16:9. Bind F to confirm, Esc to back and Down to move down. Enable input histories and the frame meter in the game. Turn off replay looping and autoplay.
-2. Start the recorder. Check one entry by default or type a count from 1 to 99 and press Enter. Skipped entries count toward this limit.
-3. In CFN → 精彩回放 → 我的回放, open the starting match and highlight 观看回放. Press F8. Keep the game focused and leave the controls alone.
+2. Run SF6Lite-v0.5.0-preview.exe with a compatible ffmpeg.exe alongside it or on PATH. For batches, select 连续录制 and adjust the count with − / + (1–99). Disable duplicate checks to record old entries again. Loop protection stays on. Skipped entries count toward this limit.
+3. In CFN → 精彩回放 → 我的回放, open the starting match and highlight 观看回放. Press F8, or click 5 秒后开始录制 in FightLog and switch back to the game within five seconds. F12 cancels the countdown. Keep the game focused and leave the controls alone.
 4. Each new match goes to `E:\游戏录制\SF6`. If more entries remain, FightLog selects 结束回放 (End Replay) after saving. For duplicates it backs out with Esc. It then moves down one row and opens the next entry. The last item stays on the end menu or the skipped details page.
-5. F10 saves the current clip and ends the batch. F12 stops early and tries to retain a partial clip. Switching away from the game during a batch also cancels it. Wait for MP4 finalization before closing the console.
+5. F10 saves the current clip and ends the batch. F12 stops early and tries to retain a partial clip. Switching away from the game during a batch also cancels it. Wait for MP4 finalization before closing the window.
 
 ## Local history
 
@@ -20,6 +20,6 @@ Visual matching can miss or falsely match entries after scaling, layout or time-
 
 ## Troubleshooting
 
-First try recording one match, restart and check two entries from the same starting point. Expect the first to be skipped and the next to be recorded. Inspect both audio and video. Keep the console message and `ffmpeg.log` for diagnosis. A match times out after roughly 14 minutes 50 seconds. Capture stops if no sound is detected within 25 seconds. Failed runs may leave temporary files.
+First try recording one match, restart and check two entries from the same starting point. Expect the first to be skipped and the next to be recorded. Inspect both audio and video. Keep the window message and `ffmpeg.log` for diagnosis. A match times out after roughly 14 minutes 50 seconds. Capture stops if no sound is detected within 25 seconds. Failed runs may leave temporary files.
 
 The unsigned build may be blocked by Windows. Keep operating system protections enabled. Video uses H.264 NVENC with a 12 Mbps target and 18 Mbps peak setting. Stereo AAC runs at 192 kbps. Audio already mixed into the game output may be present.

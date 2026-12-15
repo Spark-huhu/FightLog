@@ -28,6 +28,11 @@ int main(int argc,char **argv){
             readSample(detail,i);
             assert(findMovie(detail,file)==1 && !strcmp(argv[2],file));
         }
+        static Session repeat;
+        repeat.allowRerecord=1;
+        assert(decide(&repeat,2,detail,0,file)==RECORD_NEW);
+        repeat.visited++;
+        assert(decide(&repeat,2,detail,0,file)==LOOPED);
         assert(decide(&s,1,detail,0,file)==ALL_DONE && s.visited==1 && s.skipped==1);
     }else if(!strcmp(argv[1],"two")){
         memcpy(second,detail,PIX);

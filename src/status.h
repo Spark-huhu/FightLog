@@ -1,7 +1,7 @@
 #pragma once
 #include <shellapi.h>
 
-// Use a private hidden window for the tray, even under Windows Terminal.
+// The dashboard owns the notification icon.
 enum Lamp { LAMP_IDLE, LAMP_CAPTURING, LAMP_DONE, LAMP_WARNING };
 static NOTIFYICONDATAW tray;
 static HICON lamps[4];
@@ -45,14 +45,14 @@ static HICON tintLamp(DWORD rgb){
 static void showLamp(enum Lamp lamp,const wchar_t *text){
     wchar_t title[128];
     swprintf(title,128,L"%ls  |  拳迹 FightLog Lite v" SF6_WIDE(SF6_VERSION) L" · 12 Mbps",text);
-    SetConsoleTitleW(title);
+    SetWindowTextW(tray.hWnd,title);
     if(!tray.hWnd || !lamps[lamp])return;
     if(tray.hIcon!=lamps[lamp]){
         tray.hIcon=lamps[lamp];
-        HWND console=GetConsoleWindow();
-        if(console && IsWindowVisible(console)){
+        HWND window=tray.hWnd;
+        if(window){
             for(int i=0;i<2;i++)
-                SendMessageTimeoutW(console,WM_SETICON,i,(LPARAM)tray.hIcon,SMTO_ABORTIFHUNG,50,NULL);
+                SendMessageTimeoutW(window,WM_SETICON,i,(LPARAM)tray.hIcon,SMTO_ABORTIFHUNG,50,NULL);
         }
     }
     wcscpy(tray.szTip,title);
@@ -60,10 +60,10 @@ static void showLamp(enum Lamp lamp,const wchar_t *text){
     if(!installed || !Shell_NotifyIconW(NIM_MODIFY,&tray))
         installed=Shell_NotifyIconW(NIM_ADD,&tray);
 }
-static void initLamp(void){
+static void initLamp(HWND owner){
     tray.cbSize=sizeof tray;
     tray.uID=1;
-    tray.hWnd=CreateWindowW(L"STATIC",L"FightLog",0,0,0,0,0,HWND_MESSAGE,NULL,GetModuleHandleW(NULL),NULL);
+    tray.hWnd=owner;
     lamps[LAMP_CAPTURING]=(HICON)LoadImageW(GetModuleHandleW(NULL),MAKEINTRESOURCEW(1),IMAGE_ICON,32,32,0);
     if(lamps[LAMP_CAPTURING]){
         lamps[LAMP_IDLE]=tintLamp(0xfff7e8);
@@ -74,6 +74,6 @@ static void initLamp(void){
 }
 static void closeLamp(void){
     if(installed)Shell_NotifyIconW(NIM_DELETE,&tray);
-    if(tray.hWnd)DestroyWindow(tray.hWnd);
+
     for(int i=0;i<4;i++)if(lamps[i])DestroyIcon(lamps[i]);
 }

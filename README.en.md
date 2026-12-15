@@ -6,7 +6,7 @@
 
 Select the first match in My Replays and press **F8**. FightLog recognizes menu screens, sends keyboard input and saves each new match as a separate MP4. Enable both players’ input histories and the frame meter in the game before recording to keep them visible for review.
 
-**Windows v0.4.0 beta · Source only.** An earlier single-match build was tested on Windows. Batch recording and persistent duplicate checks have only been tested in offline simulations with a simulated second match. The repository does not include executables, FFmpeg or personal recordings.
+**Windows v0.5.0-preview · Source only.** An earlier single-match build was tested on Windows. Batch recording and persistent duplicate checks have only been tested in offline simulations with a simulated second match. The repository does not include executables, FFmpeg or personal recordings.
 
 > **Account risk**　This unofficial tool uses Windows SendInput to send F, Down and Esc to game menus. Use it only for replays. Never run it during live matches. [Section 4 of the Steam Subscriber Agreement](https://store.steampowered.com/subscriber_agreement/#4) restricts automation. We have not confirmed an exemption for replay navigation and cannot guarantee account safety. Check applicable rules before use.
 
@@ -25,7 +25,7 @@ From the project directory in a Visual Studio **x64 Native Tools Command Prompt*
 build.cmd
 ```
 
-1. Launch `release\SF6Lite-v0.4.0.exe`. It checks one entry by default. To check more, enter 1–99 and press Enter. Checking ten entries with seven duplicates yields three new recordings.
+1. Launch `release\SF6Lite-v0.5.0-preview.exe`. It checks one entry by default. Choose 连续录制 and use − / + for 1–99 entries. Duplicate checks are on by default. Checking ten entries with seven duplicates yields three new recordings.
 2. Open **CFN → 精彩回放 → 我的回放**. Select the first match and highlight **观看回放** (Watch Replay). Disable looping and continuous playback. Keep the game in the foreground.
 3. Press **F8** to start. **F10** saves the current clip and ends the batch. **F12** requests an emergency stop. Supervise the first run.
 

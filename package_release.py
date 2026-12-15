@@ -12,7 +12,7 @@ def git(*args):
 
 if git('status', '--porcelain'):
     raise SystemExit('Commit the pending changes before packaging.')
-version = re.search(r'#define SF6_VERSION "(\d+\.\d+\.\d+)"',
+version = re.search(r'#define SF6_VERSION "(\d+\.\d+\.\d+(?:-preview)?)"',
                     Path('src/version.h').read_text()).group(1)
 prefix = Path('release') / ('SF6Lite-v' + version)
 exe = Path(str(prefix) + '.exe')

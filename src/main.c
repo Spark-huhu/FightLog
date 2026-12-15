@@ -1,6 +1,6 @@
 #include "version.h"
 #include "history.h"
-#include <conio.h>
+#include <stdarg.h>
 #include "audio.h"
 #include <wchar.h>
 #include <shlobj.h>
@@ -15,16 +15,16 @@ static int total=1,completed,savedManual;
 static HWND batchWindow;
 static HANDLE input,output,child;
 static volatile LONG interrupt;
-static BOOL WINAPI cancel(DWORD type){
-    if(type!=CTRL_C_EVENT && type!=CTRL_BREAK_EVENT)return FALSE;
-    InterlockedExchange(&interrupt,1);return TRUE;
-}
+static HWND dashboard,target;
+static DWORD targetPid;
+static void report(const char *format,...);
+static void progress(enum Lamp lamp,const wchar_t *label,int seconds);
 static int down(int key){return (GetAsyncKeyState(key)&0x8000)!=0;}
 static int stop(void){
     if(down(VK_F12))InterlockedExchange(&interrupt,1);
     return interrupt!=0;
 }
-static int fail(const char *s){printf("\n%s\n",s);return 1;}
+static int fail(const char *s){report("\n%s\n",s);return 1;}
 static DWORD game(HWND hwnd){
     DWORD pid=0;
     GetWindowThreadProcessId(hwnd,&pid);
@@ -90,50 +90,26 @@ static int recordOne(HWND hwnd,DWORD pid);
 static int run(void){
     GetModuleFileNameW(NULL,ff,MAX_PATH);
     wchar_t *tail=wcsrchr(ff,L'\\');
-    if(!tail || tail-ff>MAX_PATH-14)return 1;
+    if(!tail || tail-ff>MAX_PATH-14)return fail("程序路径过长。");
     wcscpy(tail+1,L"ffmpeg.exe");
     if(GetFileAttributesW(ff)==INVALID_FILE_ATTRIBUTES &&
        !SearchPathW(NULL,L"ffmpeg.exe",NULL,MAX_PATH,ff,NULL))
         return fail("找不到 ffmpeg.exe，请放到助手旁或加入 PATH。");
     SHCreateDirectoryExW(NULL,folder,NULL);
     if(!SetCurrentDirectoryW(folder))return fail("无法访问 E:\\游戏录制\\SF6");
-    puts("街霸 6  |  查重连录 Lite v" SF6_VERSION " · 12 Mbps\n默认检查 1 条。输入检查条数（1–99），回车确认。已录的条目自动跳过，计入条数。\n请在「我的回放」选好起始场，高亮「观看回放」。\n"
-         "F8 开始并自动按 F    F10 手动保存    F12 紧急停止\n请保持游戏在前台，先开启双方指令和帧数表。");
-    HWND hwnd;DWORD pid;int digits=0;
-    for(;;){
-        if(stop())return 2;
-        if(_kbhit()){
-            int c=_getch();
-            if(c==0||c==224){_getch();continue;}
-            if(c>='0' && c<='9'){
-                int value=digits*10+c-'0';
-                if(value>MAX_MATCHES){puts("\n最多 99 条，请重新输入。");digits=0;continue;}
-                digits=value;
-            }
-            else if(c=='\b')digits/=10;
-            else if(c=='\r' && digits){total=digits;digits=0;printf("\n已设置 %d 条。\n",total);}
-            if(digits)printf("\r待确认 %d 条，按回车保存。  ",digits);
-            else printf("\r当前 %d 条。                 ",total);
-        }
-        if(down(VK_F8)){
-            if(digits){puts("\n请先回到助手窗口按回车确认场数。");Sleep(500);continue;}
-            hwnd=GetForegroundWindow();pid=game(hwnd);
-            if(pid)break;
-            puts("前台不是 StreetFighter6.exe，请切回游戏。");Sleep(800);
-        }
-        Sleep(20);
-    }
+    HWND hwnd=target;
+    DWORD pid=targetPid;
     if(total>1)batchWindow=hwnd;
     int code=0;
     while(session.visited<total){
         if(stop()||GetForegroundWindow()!=hwnd||game(hwnd)!=pid){code=2;break;}
-        showLamp(LAMP_IDLE,L"检查回放");
+        progress(LAMP_IDLE,L"检查回放",0);
         int status=prepareMatch(hwnd,pid,session.visited?CHECK_END:CHECK_DETAIL);
-        if(!status){puts("已停止，请检查画面、焦点或查重记录。");code=2;break;}
+        if(!status){code=2;break;}
         if(status==2)break; // remaining entries were all duplicates
         if(!completed){
             HRESULT hr=openAudio(pid);
-            if(FAILED(hr)){printf("进程音频初始化失败 0x%08lx。\n",(unsigned long)hr);code=1;break;}
+            if(FAILED(hr)){report("进程音频初始化失败 0x%08lx。\n",(unsigned long)hr);code=1;break;}
         }else if(FAILED(IAudioClient_Reset(cb.client))){code=fail("音频重置失败。");break;}
         if(stop()){code=2;break;}
         code=recordOne(hwnd,pid);
@@ -141,7 +117,7 @@ static int run(void){
         completed++;
         session.visited++;
     }
-    printf("已处理 %d / %d 条，新录 %d 场，跳过 %d 场。\n",session.visited,total,completed,session.skipped);
+
     return code;
 }
 static int recordOne(HWND hwnd,DWORD pid){
@@ -164,7 +140,7 @@ static int recordOne(HWND hwnd,DWORD pid){
     Lite state={0};ULONGLONG last=GetTickCount64();
     LONGLONG offset=0;
 
-    puts("正在启动 NVENC，等待画面和游戏声音……");
+    report("正在启动 NVENC，等待画面和游戏声音……");
     for(;;){
         if(stop() || (batchWindow && GetForegroundWindow()!=hwnd)){aborted=1;break;}
         if(down(VK_F10)){manual=1;break;}
@@ -178,31 +154,29 @@ static int recordOne(HWND hwnd,DWORD pid){
         // Bound startup latency by the earliest observed delivery relative to video PTS.
         LONGLONG delay=clock100ns()-origin-(frames-1)*5000000LL;
         if(frames==1 || (frames<=12 && delay>=0 && delay<offset))offset=delay;
-        if(frames>=1780){manual=1;puts("已达到录制上限。");break;}
+        if(frames>=1780){manual=1;report("已达到录制上限。");break;}
         if(!ready && (GetForegroundWindow()!=hwnd||game(hwnd)!=pid)){
-            puts("启动前已切出游戏，已取消自动操作。");error=1;break;
+            report("启动前已切出游戏，已取消自动操作。");error=1;break;
         }
         int action=liteStep(&state,live,frames);
         if(action==START_REPLAY){
             if(!matchesKey(&session.seen[session.visited],live)){
-                puts("详情与查重时不一致，取消播放。");error=1;break;
+                report("详情与查重时不一致，取消播放。");error=1;break;
             }
-            if(available>PIX || !sendMenuKey(hwnd,pid,CONFIRM_KEY)){puts("未发送确认键，请重试。");error=1;break;}
-            ready=1;puts("已按 F，正在录制。");
+            if(available>PIX || !sendMenuKey(hwnd,pid,CONFIRM_KEY)){report("未发送确认键，请重试。");error=1;break;}
+            ready=1;report("已按 F，正在录制。");
         }
-        if(!ready && frames>=12){puts("未识别高亮的「观看回放」，未发送按键。");error=1;break;}
-        if(frames>=50 && peak<16){error=1;puts("未检测到游戏声音。");break;}
-        if(action==END_REPLAY){puts("已识别结束菜单。");break;}
+        if(!ready && frames>=12){report("未识别高亮的「观看回放」，未发送按键。");error=1;break;}
+        if(frames>=50 && peak<16){error=1;report("未检测到游戏声音。");break;}
+        if(action==END_REPLAY){report("已识别结束菜单。");break;}
         if(frames%2 || action==START_REPLAY){
             wchar_t label[64];
             recLabel(label,frames,session.visited+1,total);
-            showLamp(LAMP_CAPTURING,label);
-            char line[192];
-            if(WideCharToMultiByte(CP_UTF8,0,label,-1,line,sizeof line,NULL,NULL))
-                printf("\r🔴 %s    %s    ",line,!ready?"等待开始":state.playing>1?"等待结束菜单":"等待回放数据栏");
+            progress(LAMP_CAPTURING,label,(frames-1)/2);
+            report("%s",!ready?"等待开始":state.playing>1?"等待结束菜单":"等待回放数据栏");
         }
     }
-    showLamp(error?LAMP_WARNING:LAMP_IDLE,error?L"采集异常":L"正在收尾");
+    progress(error?LAMP_WARNING:LAMP_IDLE,error?L"采集异常":L"正在收尾",-1);
     DWORD sent;WriteFile(input,"q\n",2,&sent,NULL);CloseHandle(input);
     IAudioClient_Stop(cb.client);
     if(!drain())error=1;
@@ -215,17 +189,17 @@ static int recordOne(HWND hwnd,DWORD pid){
     if(!closed||!ready||peak<16||error)
         return fail("采集异常或无声，已保留临时文件。请检查 ffmpeg.log。");
     swprintf(out,160,L"%ls%ls.mp4",base,aborted?L"_中止":manual?L"_手动":L"");
-    printf("\n正在封装 MP4，估计音频起点 %.3f 秒……\n",offset/1e7);
+    report("\n正在封装 MP4，估计音频起点 %.3f 秒……\n",offset/1e7);
     swprintf(cmd,4096,L"ffmpeg -hide_banner -loglevel warning -nostats -nostdin -n -i %ls "
         L"-f s16le -ar 48000 -ac 2 -ss %.6f -i %ls -map 0:v:0 -map 1:a:0 -c:v copy "
         L"-af apad -shortest -c:a aac -b:a 192k -movflags +faststart %ls",vid,offset/1e7,raw,temp);
     if(!launch(0)||!waitChild(120000)||!MoveFileW(temp,out))return fail("封装失败，已保留临时文件及 ffmpeg.log。");
     DeleteFileW(vid);DeleteFileW(raw);
     char file[512];WideCharToMultiByte(CP_UTF8,0,out,-1,file,sizeof(file),NULL,NULL);
-    printf("已保存 E:\\游戏录制\\SF6\\%s\n",file);
+    report("已保存 E:\\游戏录制\\SF6\\%s\n",file);
     if(aborted||manual){savedManual=manual;return 2;}
     if(!rememberMovie(file,&session.seen[session.visited])){
-        puts("录像已保存，但查重记录写入失败。下次可能重复录制。");
+        report("录像已保存，但查重记录写入失败。下次可能重复录制。");
         completed++;session.visited++;
         return 1;
     }
@@ -246,7 +220,7 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
     ULONGLONG deadline=GetTickCount64()+12000,settle=0;
     int ok=0,pendingBack=0;
     while(!stop() && !down(VK_F10) && GetForegroundWindow()==hwnd){
-        if(GetTickCount64()>=deadline){printf("等待「%s」超时。\n",steps[nav.stage]);break;}
+        if(GetTickCount64()>=deadline){report("等待「%s」超时。\n",steps[nav.stage]);break;}
         DWORD n=0,got=0;
         if(!PeekNamedPipe(output,NULL,0,NULL,&n,NULL))break;
         if(!n){Sleep(15);continue;}
@@ -261,16 +235,17 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
         enum MenuKey key=action==MOVE_DOWN?DOWN_KEY:CONFIRM_KEY;
         if(action==NEXT_READY){
             char file[52];
-            if(!pendingBack)printf("\n检查第 %d / %d 条。\n",session.visited+1,total);
+            if(!pendingBack)report("\n检查第 %d / %d 条。\n",session.visited+1,total);
             enum Decision decision=decide(&session,total,live,pendingBack,file);
-            if(decision==BAD_IMAGE){puts("ID 或时间模糊，或详情已经改变。");break;}
-            if(decision==LOOPED){puts("列表回到本轮已检查的回放，停止以防循环。");break;}
-            if(decision==IO_ERROR){puts("无法读取 SF6-history.dat。");break;}
+            if(decision==BAD_IMAGE){report("ID 或时间模糊，或详情已经改变。");break;}
+            if(decision==LOOPED){report("列表回到本轮已检查的回放，停止以防循环。");break;}
+            if(decision==IO_ERROR){report("无法读取 SF6-history.dat。");break;}
             if(decision==RECORD_NEW){ok=1;break;}
             if(decision==GO_BACK){
                 key=BACK_KEY;pendingBack=0;nav.stage=CHECK_LIST;
             }else{
-                printf("已录过，跳过 %s\n",file);
+                progress(LAMP_IDLE,L"跳过重复回放",0);
+                report("已录过，跳过 %s\n",file);
                 if(decision==ALL_DONE){ok=2;break;}
                 pendingBack=1;
                 nav.stage=CHECK_DETAIL;
@@ -280,7 +255,7 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
             }
         }
         if(!sendMenuKey(hwnd,pid,key))break;
-        printf("已按 %s，等待「%s」…\n",key==BACK_KEY?"Esc":key==DOWN_KEY?"↓":"F",steps[nav.stage]);
+        report("已按 %s，等待「%s」…\n",key==BACK_KEY?"Esc":key==DOWN_KEY?"↓":"F",steps[nav.stage]);
         settle=GetTickCount64()+300;
         deadline=settle+(nav.stage==CHECK_LIST?35000:10000);
     }
@@ -288,15 +263,5 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
     return waitChild(6000) && !stop() && GetForegroundWindow()==hwnd ? ok : 0;
 }
 
-int main(void){
-    SetConsoleOutputCP(CP_UTF8);setvbuf(stdout,NULL,_IONBF,0);
-    SetConsoleCtrlHandler(cancel,TRUE);
-    initLamp();
-    HANDLE lock=CreateMutexW(NULL,FALSE,L"Local\\SF6SparkCapture");
-    int code=(!lock||GetLastError()==ERROR_ALREADY_EXISTS)?fail("已有实例运行或锁不可用。"):run();
-    if(!code)showLamp(LAMP_DONE,completed?L"录制完成":L"全部跳过");
-    else if(code==2 && stop())showLamp(LAMP_IDLE,L"已停止");
-    else if(code==2 && savedManual)showLamp(LAMP_DONE,L"已保存片段");
-    else showLamp(LAMP_WARNING,L"录制异常或中断");
-    puts("按回车关闭。");getchar();closeLamp();return code;
-}
+
+#include "dashboard.h"
