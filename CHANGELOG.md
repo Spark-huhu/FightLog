@@ -2,6 +2,10 @@
 
 ## 未发布 / Unreleased
 
+Apple Silicon Mac 可运行 `bash mac/preview.sh` 构建独立界面预览。每场模拟 6 秒，开启查重时跳过第 2 条。不会操作游戏或生成录像。
+
+Run `bash mac/preview.sh` on Apple Silicon to build the standalone UI preview. It simulates six seconds per replay and skips entry two when deduplication is enabled. It never controls the game or writes recordings.
+
 左上第一格胶片孔改为圆形状态灯。Windows 通知区显示状态，控制台及标题显示每场 REC 计时和当前条目。
 
 The top-left film perforation doubles as a status light in the Windows notification area. The console and title show a per-replay REC timer and the current list position.
