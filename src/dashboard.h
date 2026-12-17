@@ -33,6 +33,8 @@ static void report(const char *format,...){
     va_start(ap,format);
     vsnprintf(msg,sizeof msg,format,ap);
     va_end(ap);
+    if(!strstr(msg,"SF6_Spark_"))traceEvent("%s",msg+strspn(msg,"\r\n"));
+    else traceEvent("file event: %s",strstr(msg,"跳过")?"skip":"save");
     Snapshot *copy=calloc(1,sizeof *copy);
     if(!copy)return;
     char *start=msg+strspn(msg,"\r\n");
@@ -51,6 +53,10 @@ static void progress(enum Lamp lamp,const wchar_t *label,int seconds){
 static unsigned __stdcall recordTask(void *unused){
     (void)unused;
     int code=run();
+    if(code && !savedManual)traceImage(interrupt?"stopped":"failure");
+    traceEvent("exit=%d saved=%d skipped=%d manual=%d interrupted=%ld",
+        code,completed,session.skipped,savedManual,interrupt);
+    traceEnd();
     if(!code)progress(LAMP_DONE,completed?L"录制完成":L"全部跳过",-1);
     else if(code==2 && savedManual)progress(LAMP_DONE,L"已保存片段",-1);
     else if(code==2 && interrupt)progress(LAMP_IDLE,L"已停止",-1);

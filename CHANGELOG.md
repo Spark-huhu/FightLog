@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## v0.6.3-preview · 未发布 / Unreleased
+
+加入本机任务日志、异常和中止时的游戏预览截图、限次鼠标定位与慢加载等待。离线测试用相同比赛画面和合成 ID 模拟两批各 50 场，未验证 Windows 实际连录。
+
+Added local logs, game previews on failure or interruption, bounded pointer retries and extra time for slow menus. Offline tests simulated two batches of 50 using the same match and synthetic IDs. Windows recording is unverified.
+
 ## v0.6.2-preview · 未发布 / Unreleased
 
 修复综合菜单「资料」高亮时可能停住的问题。确认选中「资料」后只按一次 →，等待 CFN 稳定高亮再按 F。区分菜单识别、焦点移动和进入 CFN 的超时提示。已用模拟高亮做离线回归，待 Windows 实测。

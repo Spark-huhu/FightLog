@@ -7,6 +7,8 @@
 #include "timer.h"
 #include "status.h"
 #include "task.h"
+#include "diagnostics.h"
+#include "recovery.h"
 
 static const wchar_t folder[]=L"E:\\游戏录制\\SF6";
 static wchar_t ff[MAX_PATH],path[MAX_PATH],cmd[4096],base[128],vid[160],raw[160],out[160],temp[160];
@@ -90,15 +92,22 @@ static int waitChild(DWORD limit){
 }
 enum MenuKey { CONFIRM_KEY, DOWN_KEY, BACK_KEY, TAB_KEY, Q_KEY, E_KEY, RIGHT_KEY };
 static int sendMenuKey(HWND hwnd,DWORD pid,enum MenuKey key){
+    static const char *const names[]={"F","Down","Esc","Tab","Q","E","Right"};
     if(stop()||GetForegroundWindow()!=hwnd||game(hwnd)!=pid||
-       down(VK_CONTROL)||down(VK_MENU)||down(VK_SHIFT)||down('F')||down(VK_TAB)||down('Q')||down('E')||down(VK_DOWN)||down(VK_RIGHT)||down(VK_ESCAPE)||down(VK_F10))return 0;
+       down(VK_CONTROL)||down(VK_MENU)||down(VK_SHIFT)||down('F')||down(VK_TAB)||down('Q')||down('E')||down(VK_DOWN)||down(VK_RIGHT)||down(VK_ESCAPE)||down(VK_F10)){
+        traceEvent("key=%s blocked by focus, stop or held key",names[key]);return 0;
+    }
     static const WORD scan[]={0x21,0x50,0x01,0x0f,0x10,0x12,0x4d};
     INPUT k={0};k.type=INPUT_KEYBOARD;k.ki.wScan=scan[key];
     k.ki.dwFlags=KEYEVENTF_SCANCODE;
     if(key==DOWN_KEY || key==RIGHT_KEY)k.ki.dwFlags|=KEYEVENTF_EXTENDEDKEY;
-    if(SendInput(1,&k,sizeof(k))!=1)return 0;
+    if(SendInput(1,&k,sizeof(k))!=1){
+        traceEvent("key=%s keydown failed",names[key]);return 0;
+    }
     Sleep(65);k.ki.dwFlags|=KEYEVENTF_KEYUP;
-    return SendInput(1,&k,sizeof(k))==1;
+    int released=SendInput(1,&k,sizeof(k))==1;
+    traceEvent("key=%s down=1 up=%d",names[key],released);
+    return released;
 }
 #include "launcher.h"
 static int prepareMatch(HWND hwnd,DWORD pid,int stage);
@@ -113,6 +122,9 @@ static int run(void){
         return fail("找不到 ffmpeg.exe，请放到助手旁或加入 PATH。");
     SHCreateDirectoryExW(NULL,folder,NULL);
     if(!SetCurrentDirectoryW(folder))return fail("无法访问 E:\\游戏录制\\SF6");
+    traceBegin();
+    if(!traceFile)report("诊断日志无法创建，继续尝试录制。");
+    traceEvent("limit=%d skip_old=%d",total,!session.allowRerecord);
     if(!awaitGame())return 2;
     HWND hwnd=target;
     DWORD pid=targetPid;
@@ -120,6 +132,7 @@ static int run(void){
     int code=0;
     while(session.visited<total){
         if(stop()||GetForegroundWindow()!=hwnd||game(hwnd)!=pid){code=2;break;}
+        traceEvent("entry=%d/%d",session.visited+1,total);
         progress(LAMP_IDLE,L"检查回放",0);
         int status=prepareMatch(hwnd,pid,session.visited?CHECK_END:CHECK_DETAIL);
         if(!status){code=2;break;}
@@ -162,7 +175,9 @@ static int recordOne(HWND hwnd,DWORD pid){
     for(;;){
         if(stop() || (batchWindow && GetForegroundWindow()!=hwnd)){aborted=1;break;}
         if(down(VK_F10)){manual=1;break;}
-        if(!drain()||WaitForSingleObject(child,0)!=WAIT_TIMEOUT||GetTickCount64()-last>12000){error=1;break;}
+        if(!drain()){report("游戏音频读取失败。");error=1;break;}
+        if(WaitForSingleObject(child,0)!=WAIT_TIMEOUT){report("FFmpeg 提前退出。");error=1;break;}
+        if(GetTickCount64()-last>12000){report("超过 12 秒未收到完整预览帧。");error=1;break;}
         ULONGLONG now=GetTickCount64();
         if(now-meterAt>=100){
             PostMessageW(dashboard,UI_LEVEL,windowPeak,0);
@@ -174,14 +189,17 @@ static int recordOne(HWND hwnd,DWORD pid){
         if(!ReadFile(output,live+pos,min(available,PIX-pos),&got,NULL)){error=1;break;}
         pos+=got;if(pos<PIX)continue;
         last=GetTickCount64();pos=0;frames++;
+        rememberPreview(live);
         // Bound startup latency by the earliest observed delivery relative to video PTS.
         LONGLONG delay=clock100ns()-origin-(frames-1)*5000000LL;
         if(frames==1 || (frames<=12 && delay>=0 && delay<offset))offset=delay;
-        if(frames>=1780){manual=1;report("已达到录制上限。");break;}
+        if(frames>=1780){traceImage("limit");manual=1;report("已达到录制上限。");break;}
         if(!ready && (GetForegroundWindow()!=hwnd||game(hwnd)!=pid)){
             report("启动前已切出游戏，已取消自动操作。");error=1;break;
         }
         int action=liteStep(&state,live,frames);
+        if(action!=WAIT_FRAME || frames%10==0)
+            traceEvent("capture frame=%d action=%d hud=%d peak=%d",frames,action,state.playing,peak);
         if(action==START_REPLAY){
             if(!matchesKey(&session.seen[session.visited],live)){
                 report("详情与查重时不一致，取消播放。");error=1;break;
@@ -238,7 +256,8 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
         L"fps=5,hwdownload,format=bgra,scale=320:180,format=gray[p]\" "
         L"-map [p] -fps_mode passthrough -c:v rawvideo -threads 1 -flush_packets 1 -f rawvideo pipe:1",
         (unsigned long long)(UINT_PTR)hwnd);
-    if(!launch(1))return 0;
+    frameTime=0; // do not attribute the previous replay to a missing menu frame
+    if(!launch(1)){report("无法启动菜单画面采集。");return 0;}
     int navigating=!session.visited;
     Route route={0};
     if(navigating){
@@ -248,10 +267,19 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
     Navigation nav={0};nav.stage=(enum NavStage)stage;
     const char *steps[]={"重新播放","结束回放","回放列表","下一行","下一场详情","完成"};
     DWORD pos=0;
-    ULONGLONG deadline=GetTickCount64()+(navigating?150000:12000),settle=0;
+    ULONGLONG settle=0,logAt=0;
+    Recovery wait=recoveryStart(GetTickCount64(),navigating?150000:12000);
     int ok=0,pendingBack=0;
     while(!stop() && !down(VK_F10) && GetForegroundWindow()==hwnd){
-        if(GetTickCount64()>=deadline){
+        ULONGLONG now=GetTickCount64();
+        if(now>=wait.deadline){
+            if(extendWait(&wait,now)){
+                nav.stable=route.hits=0;
+                traceImage("retry");
+                report("正在重新识别菜单（%d/2），再等待 8 秒。",wait.extensions);
+                continue;
+            }
+            traceEvent("timeout route=%d nav=%d extensions=%d",navigating?(int)route.step:-1,nav.stage,wait.extensions);
             if(navigating && route.step==WAIT_GRID)report("未识别综合菜单，请检查简体中文和 16:9 画面。");
             else if(navigating && route.step==WAIT_CFN_TILE)report(route.movedRight?
                 "已按一次右方向键，但未确认 CFN 高亮。请检查方向键设置。":
@@ -262,27 +290,56 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
             break;
         }
         DWORD n=0,got=0;
-        if(!PeekNamedPipe(output,NULL,0,NULL,&n,NULL))break;
+        if(!PeekNamedPipe(output,NULL,0,NULL,&n,NULL)){
+            traceEvent("preview pipe failed: %lu",(unsigned long)GetLastError());break;
+        }
         if(!n){Sleep(15);continue;}
         if(!ReadFile(output,live+pos,min(n,PIX-pos),&got,NULL)||!got)break;
         pos+=got;
         if(pos!=PIX)continue;
         pos=0;
-        if(n>got || GetTickCount64()<settle){nav.stable=route.hits=0;continue;}
+        if(n>got || GetTickCount64()<settle){nav.stable=route.hits=wait.hits=0;continue;}
         if(game(hwnd)!=pid)break;
+        rememberPreview(live);
+        wait.lastFrame=now;
+        if(now>=logAt){
+            logAt=now+1000;
+            if(navigating){
+                char stageName[128]={0};
+                WideCharToMultiByte(CP_UTF8,0,routeLabels[route.step],-1,stageName,sizeof stageName,NULL,NULL);
+                traceEvent("route=%s hits=%d menu=%d profile_light=%d cfn_light=%d cfn_logo=%d shop=%d network=%d",
+                    stageName,route.hits,similarity(live,MENU),meanRect(live,44,48,30,30),
+                    meanRect(live,84,48,30,30),patchScore(live,&cfnTile),patchScore(live,&shopIcon),similarity(live,CFN));
+            }else traceEvent("wait=%s hits=%d row=%d",steps[nav.stage],nav.stable,selectedRow(live));
+        }
         if(navigating){
             enum RouteInput a=routeStep(&route,live);
-            if(!a)continue;
+            if(route.candidate && !a && route.hits==1)
+                traceEvent("candidate=%d awaiting stable frames",route.candidate);
+            if(!a){
+                enum RouteInput hover=retryHover(&wait,now,route.step,live);
+                if(hover){
+                    traceImage("retry");
+                    report("重新定位菜单选项（%d/2）。",wait.hoverAttempts);
+                    if(!repeatPoint(hwnd,pid,hover,wait.hoverAttempts)){
+                        report("菜单定位重试失败，已停止。");break;
+                    }
+                    settle=GetTickCount64()+300;
+                }
+                continue;
+            }
+            traceEvent("recognized action=%d next_step=%d",a,route.step);
+            logAt=0;
             if(a==DETAIL_READY){
                 navigating=0;
-                deadline=GetTickCount64()+12000;
+                wait=recoveryStart(GetTickCount64(),12000);
             }else{
                 if(!applyRoute(hwnd,pid,a)){
                     report("菜单定位失败。请保持游戏前台，使用 16:9 无边框窗口。");
                     break;
                 }
                 settle=GetTickCount64()+300;
-                deadline=settle+(a==TITLE_F?150000:45000);
+                wait=recoveryStart(settle,a==TITLE_F?150000:45000);
             }
             if(a==RIGHT_TO_CFN)report("已识别「资料」，按一次 → 后等待 CFN 高亮。");
             if(a==ENTER_CFN)report("已确认 CFN 高亮，按 F 进入。");
@@ -296,6 +353,7 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
             char file[52];
             if(!pendingBack)report("\n检查第 %d / %d 条。\n",session.visited+1,total);
             enum Decision decision=decide(&session,total,live,pendingBack,file);
+            traceEvent("decision=%d visited=%d skipped=%d",decision,session.visited,session.skipped);
             if(decision==BAD_IMAGE){report("ID 或时间模糊，或详情已经改变。");break;}
             if(decision==LOOPED){report("列表回到本轮已检查的回放，停止以防循环。");break;}
             if(decision==IO_ERROR){report("无法读取 SF6-history.dat。");break;}
@@ -309,17 +367,21 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
                 pendingBack=1;
                 nav.stage=CHECK_DETAIL;
                 settle=GetTickCount64()+200;
-                deadline=settle+10000;
+                wait=recoveryStart(settle,10000);
                 continue;
             }
         }
         if(!sendMenuKey(hwnd,pid,key))break;
         report("已按 %s，等待「%s」…\n",key==BACK_KEY?"Esc":key==DOWN_KEY?"↓":"F",steps[nav.stage]);
         settle=GetTickCount64()+300;
-        deadline=settle+(nav.stage==CHECK_LIST?35000:10000);
+        wait=recoveryStart(settle,nav.stage==CHECK_LIST?35000:10000);
     }
     DWORD sent;WriteFile(input,"q\n",2,&sent,NULL);CloseHandle(input);
-    return waitChild(6000) && !stop() && GetForegroundWindow()==hwnd ? ok : 0;
+    int closed=waitChild(6000);
+    int focused=GetForegroundWindow()==hwnd;
+    if(!focused)report("游戏失去前台焦点，菜单操作已停止。");
+    traceEvent("menu result=%d closed=%d focused=%d stop=%d",ok,closed,focused,stop());
+    return closed && !stop() && focused ? ok : 0;
 }
 
 

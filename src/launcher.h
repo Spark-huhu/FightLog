@@ -39,6 +39,7 @@ static int awaitGame(void){
         if(pid && !IsIconic(hwnd) && GetClientRect(hwnd,&r) && r.right>=640 && r.bottom>=360){
             if(last!=hwnd){last=hwnd;stable=GetTickCount64();}
             if(GetTickCount64()-stable>=1200){
+                traceEvent("game client=%ldx%ld existing=%d",r.right,r.bottom,existing!=NULL);
                 target=hwnd;targetPid=pid;return 1;
             }
         }else last=NULL;
@@ -54,7 +55,20 @@ static int pointAt(HWND hwnd,DWORD pid,int x,int y){
     if(!ClientToScreen(hwnd,&pt) || GetAncestor(WindowFromPoint(pt),GA_ROOT)!=hwnd)return 0;
     if(stop() || down(VK_F10) || down(VK_LBUTTON) || down(VK_RBUTTON) ||
        GetForegroundWindow()!=hwnd || game(hwnd)!=pid)return 0;
-    return SetCursorPos(pt.x,pt.y);
+    int moved=SetCursorPos(pt.x,pt.y);
+    traceEvent("hover preview=(%d,%d) moved=%d",x,y,moved);
+    return moved;
+}
+// Vary the location slightly inside the same tile so a stationary pointer
+// generates another movement event. No click and no repeated key.
+static int repeatPoint(HWND hwnd,DWORD pid,enum RouteInput a,int attempt){
+    int offset=attempt==1?-4:4;
+    switch(a){
+    case POINT_CFN:return pointAt(hwnd,pid,103+offset,69);
+    case POINT_REPLAYS:return pointAt(hwnd,pid,196+offset,89);
+    case POINT_FIRST:return pointAt(hwnd,pid,140+offset,43);
+    default:return 0;
+    }
 }
 static int applyRoute(HWND hwnd,DWORD pid,enum RouteInput a){
     switch(a){

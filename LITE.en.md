@@ -1,4 +1,4 @@
-# FightLog v0.6.2-preview · User guide
+# FightLog v0.6.3-preview · User guide
 
 [简体中文](LITE.md) · [Requirements and account risk](README.en.md)
 
@@ -17,7 +17,7 @@ Sign into Steam, finish updates and use Simplified Chinese menus in a 16:9 borde
 ## Recording settings and controls
 
 1. Use Simplified Chinese menus in 16:9. Bind F to confirm, Esc to back and Down to move down. Enable input histories and the frame meter in the game. Turn off replay looping and autoplay.
-2. Run SF6Lite-v0.6.2-preview.exe with a compatible ffmpeg.exe alongside it or on PATH. For batches, select 连续录制 and adjust the count with − / + (1–99). Disable duplicate checks to record old entries again. Loop protection stays on. Skipped entries count toward this limit.
+2. Run SF6Lite-v0.6.3-preview.exe with a compatible ffmpeg.exe alongside it or on PATH. For batches, select 连续录制 and adjust the count with − / + (1–99). Disable duplicate checks to record old entries again. Loop protection stays on. Skipped entries count toward this limit.
 3. Start from Steam or the main menu. If a replay detail page is open, return to the main menu first.
 4. Each new match goes to `E:\游戏录制\SF6`. If more entries remain, FightLog selects 结束回放 (End Replay) after saving. For duplicates it backs out with Esc. It then moves down one row and opens the next entry. The last item stays on the end menu or the skipped details page.
 5. F10 saves the current clip and ends the batch. F12 stops early and tries to retain a partial clip. Switching away from the game during a batch also cancels it. Wait for MP4 finalization before closing the window.
@@ -33,3 +33,11 @@ Visual matching can miss or falsely match entries after scaling, layout or time-
 First try recording one match, restart and check two entries from the same starting point. Expect the first to be skipped and the next to be recorded. Inspect both audio and video. Keep the window message and `ffmpeg.log` for diagnosis. A match times out after roughly 14 minutes 50 seconds. Capture stops if no sound is detected within 25 seconds. Failed runs may leave temporary files.
 
 The unsigned build may be blocked by Windows. Keep operating system protections enabled. Video uses H.264 NVENC with a 12 Mbps target and 18 Mbps peak setting. Stereo AAC runs at 192 kbps. Audio already mixed into the game output may be present.
+
+## Diagnostics and recovery
+
+Once the output directory is ready, each run creates a timestamped folder under `E:\游戏录制\SF6\FightLog-diagnostics`. Use 打开目录 to find it. Files stay local until you remove them.
+
+- `session.log` records menu recognition, input dispatch results, pointer targets, retries and final status. Successful dispatch does not prove the game accepted an input.
+- `retry.bmp`, `failure.bmp`, `stopped.bmp` and `limit.bmp` save the latest complete 320×180 grayscale game preview at retry, failure, interruption or recording limit respectively. No frame means no screenshot. Check for player names and replay IDs before sharing.
+- If fresh previews keep arriving, each menu step can receive two extra eight-second waits. Only verified mouse targets can be repositioned, twice per step at most. Keys are never replayed on timeout. F12 stops the task after any current mux finishes.
