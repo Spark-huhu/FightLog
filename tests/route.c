@@ -25,7 +25,7 @@ static void profileStart(enum RouteStep initial){
     for(int y=47;y<81;y++)for(int x=43;x<77;x++)f[y*320+x]=255-f[y*320+x];
     assert(patchScore(f,&gridIcon)<78);
     assert(routeStep(&r,f)==NO_INPUT && routeStep(&r,f)==NO_INPUT);
-    assert(routeStep(&r,f)==RIGHT_TO_CFN);
+    assert(routeStep(&r,f)==D_TO_CFN);
     assert(r.step==WAIT_CFN_TILE);
     for(int j=0;j<11;j++)assert(!routeStep(&r,f));
     assert(!routeStep(&r,blank));
@@ -50,8 +50,8 @@ int main(void){
     assert(routeEvidence(WAIT_GRID,f)==NO_INPUT);
     rewind(stdin);
     while(fread(f,1,PIX,stdin)==PIX)
-        assert(routeEvidence(WAIT_GRID,f)!=RIGHT_TO_CFN);
-    puts("Profile simulation OK: Right then D only on sustained Profile, no blind confirm");
+        assert(routeEvidence(WAIT_GRID,f)!=D_TO_CFN);
+    puts("Profile simulation OK: D first, one retry on sustained Profile, no blind confirm");
     Route r={0};
     expect(&r,104,TITLE_F);
     expect(&r,230,OPEN_GRID);

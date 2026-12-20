@@ -11,7 +11,7 @@ Run `build.cmd` in a Visual Studio x64 Native Tools prompt, or cross-compile on 
 ```sh
 mkdir -p release
 zig rc /fo release/icon.res src/icon.rc
-zig cc -target x86_64-windows-gnu -Os -s src/main.c release/icon.res -Wl,--subsystem,windows -luser32 -lgdi32 -lmsimg32 -lole32 -lshell32 -o release/SF6Lite-v0.6.6-preview.exe
+zig cc -target x86_64-windows-gnu -Os -s src/main.c release/icon.res -Wl,--subsystem,windows -luser32 -lgdi32 -lmsimg32 -lole32 -lshell32 -o release/SF6Lite-v0.6.7-preview.exe
 ```
 
 ## Mac 模拟器和测试 · Mac simulator and tests

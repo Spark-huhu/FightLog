@@ -90,17 +90,17 @@ static int waitChild(DWORD limit){
     if(output){CloseHandle(output);output=NULL;}
     return code==0;
 }
-enum MenuKey { CONFIRM_KEY, DOWN_KEY, BACK_KEY, TAB_KEY, Q_KEY, E_KEY, RIGHT_KEY, D_KEY };
+enum MenuKey { CONFIRM_KEY, DOWN_KEY, BACK_KEY, TAB_KEY, Q_KEY, E_KEY, D_KEY };
 static int sendMenuKey(HWND hwnd,DWORD pid,enum MenuKey key){
-    static const char *const names[]={"F","Down","Esc","Tab","Q","E","Right","D"};
+    static const char *const names[]={"F","Down","Esc","Tab","Q","E","D"};
     if(stop()||GetForegroundWindow()!=hwnd||game(hwnd)!=pid||
        down(VK_CONTROL)||down(VK_MENU)||down(VK_SHIFT)||down('F')||down(VK_TAB)||down('Q')||down('E')||down(VK_DOWN)||down(VK_RIGHT)||down('D')||down(VK_ESCAPE)||down(VK_F10)){
         traceEvent("key=%s blocked by focus, stop or held key",names[key]);return 0;
     }
-    static const WORD scan[]={0x21,0x50,0x01,0x0f,0x10,0x12,0x4d,0x20};
+    static const WORD scan[]={0x21,0x50,0x01,0x0f,0x10,0x12,0x20};
     INPUT k={0};k.type=INPUT_KEYBOARD;k.ki.wScan=scan[key];
     k.ki.dwFlags=KEYEVENTF_SCANCODE;
-    if(key==DOWN_KEY || key==RIGHT_KEY)k.ki.dwFlags|=KEYEVENTF_EXTENDEDKEY;
+    if(key==DOWN_KEY)k.ki.dwFlags|=KEYEVENTF_EXTENDEDKEY;
     if(SendInput(1,&k,sizeof(k))!=1){
         traceEvent("key=%s keydown failed",names[key]);return 0;
     }
@@ -343,8 +343,7 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
                 wait=recoveryStart(settle,a==TITLE_F?150000:45000);
             }
             if(a==DISMISS_INBOX)report("已识别收件箱公告，按一次 Esc 后重新识别菜单。");
-            if(a==RIGHT_TO_CFN)report("已发送 →，等待 CFN 高亮。");
-            if(a==D_TO_CFN)report("仍在「资料」，已改试 D。等待 CFN 高亮。");
+            if(a==D_TO_CFN)report(route.rightAttempts==1?"已发送 D，等待 CFN 高亮。":"仍在「资料」，已重试一次 D，等待 CFN 高亮。");
             if(a==ENTER_CFN)report("已确认 CFN 高亮，按 F 进入。");
             progress(LAMP_IDLE,routeLabels[route.step],0);
             continue;

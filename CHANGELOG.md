@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## v0.6.7-preview · 未发布 / Unreleased
+
+综合菜单从「资料」移到 CFN 时直接按 D。连续 12 帧仍停在「资料」时只重试一次 D，确认 CFN 高亮后才按 F。用户已在 Windows 手动验证 D 可右移，自动按键仍待实机验证。
+
+Press D to move from Profile to CFN. Retry D once after 12 consecutive frames still showing Profile selected. Require a verified CFN highlight before F. Manual D input worked on the user's Windows setup. Automated input still needs in-game testing.
+
 ## v0.6.6-preview · 未发布 / Unreleased
 
 综合菜单中按 → 后若连续 12 帧仍确认「资料」高亮，改试一次 D。仍须识别 CFN 高亮才按 F。仅离线测试，Windows 游戏按键待验证。
