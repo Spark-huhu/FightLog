@@ -72,6 +72,7 @@ static int repeatPoint(HWND hwnd,DWORD pid,enum RouteInput a,int attempt){
 }
 static int applyRoute(HWND hwnd,DWORD pid,enum RouteInput a){
     switch(a){
+    case DISMISS_INBOX:return sendMenuKey(hwnd,pid,BACK_KEY);
     case RIGHT_TO_CFN:return sendMenuKey(hwnd,pid,RIGHT_KEY);
     case POINT_CFN:return pointAt(hwnd,pid,103,69);
     case POINT_REPLAYS:return pointAt(hwnd,pid,196,89);

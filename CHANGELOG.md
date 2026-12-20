@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## v0.6.4-preview · 未发布 / Unreleased
+
+启动导航时连续三帧确认「收件箱 → 公告」及 Esc 提示后，按一次 Esc 并重新识别菜单。页面持续显示时不会连按。已用截图和录像离线测试，Windows 实机待验证。
+
+During startup navigation, three matching frames of the Chinese Inbox announcement and Esc prompt trigger one Esc and a fresh menu check. Tested offline with a screenshot and recorded frames. Windows validation is pending.
+
 ## v0.6.3-preview · 未发布 / Unreleased
 
 加入本机任务日志、异常和中止时的游戏预览截图、限次鼠标定位与慢加载等待。离线测试用相同比赛画面和合成 ID 模拟两批各 50 场，未验证 Windows 实际连录。

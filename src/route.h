@@ -2,15 +2,18 @@
 #include "batch.h"
 #include "route_profile.h"
 
-// The cold-start path is monotonic. Each input must lead to new visual evidence.
+#include "inbox_profile.h"
+
+// A startup announcement can interrupt navigation. Return once and
+// rediscover the visible menu instead of assuming where Esc will land.
 enum RouteStep { FIND_ENTRY, WAIT_HOME, WAIT_GRID, WAIT_CFN_TILE, WAIT_NETWORK,
                  WAIT_REPLAY_CARD, WAIT_PERSONAL, WAIT_TAB, WAIT_FIRST, WAIT_WATCH, ROUTE_READY };
 enum RouteInput { NO_INPUT, TITLE_F, OPEN_GRID, POINT_CFN, ENTER_CFN, POINT_REPLAYS,
-                  ENTER_REPLAYS, POINT_FIRST, OPEN_FIRST, DETAIL_READY, NEXT_TAB, PREV_TAB, RIGHT_TO_CFN };
+                  ENTER_REPLAYS, POINT_FIRST, OPEN_FIRST, DETAIL_READY, NEXT_TAB, PREV_TAB, RIGHT_TO_CFN, DISMISS_INBOX };
 typedef struct {
     enum RouteStep step;
     enum RouteInput candidate;
-    int hits,expectedTab,movedRight;
+    int hits,expectedTab,movedRight,inboxClosed;
 } Route;
 
 static inline int meanRect(const Frame f,int x,int y,int w,int h){
@@ -32,6 +35,8 @@ static inline int activeTab(const Frame f){
 }
 static inline enum RouteInput routeEvidence(enum RouteStep s,const Frame f){
     if(s==ROUTE_READY)return NO_INPUT;
+    if(patchScore(f,&inboxHeader)>=85 && patchScore(f,&announcementTab)>=80 &&
+       patchScore(f,&inboxBack)>=80)return DISMISS_INBOX;
     if(s==FIND_ENTRY && patchScore(f,&titleWord)>=90 &&
        meanRect(f,5,46,53,75)<35 && meanRect(f,255,46,53,75)<35)return TITLE_F;
     if(s<=WAIT_HOME && similarity(f,HOME)>=82 && patchScore(f,&tabHint)>=80)return OPEN_GRID;
@@ -71,10 +76,15 @@ static inline enum RouteInput routeEvidence(enum RouteStep s,const Frame f){
 static inline enum RouteInput routeStep(Route *r,const Frame f){
     enum RouteInput a=routeEvidence(r->step,f);
     if(a==RIGHT_TO_CFN && r->movedRight)a=NO_INPUT;
-    if(r->step==WAIT_TAB && activeTab(f)!=r->expectedTab)a=NO_INPUT;
+    if(r->step==WAIT_TAB && a!=DISMISS_INBOX && activeTab(f)!=r->expectedTab)a=NO_INPUT;
+    if(r->inboxClosed && (a==DISMISS_INBOX || a==TITLE_F))a=NO_INPUT;
     if(!a || r->candidate!=a){r->candidate=a;r->hits=0;}
     // Let the title animation finish before the single confirmation.
     if(!a || ++r->hits<(a==TITLE_F?15:3))return NO_INPUT;
+    if(a==DISMISS_INBOX){
+        *r=(Route){.step=FIND_ENTRY,.inboxClosed=1};
+        return a;
+    }
     static const enum RouteStep next[]={FIND_ENTRY,WAIT_HOME,WAIT_GRID,WAIT_CFN_TILE,
         WAIT_NETWORK,WAIT_REPLAY_CARD,WAIT_PERSONAL,WAIT_FIRST,WAIT_WATCH,ROUTE_READY,WAIT_TAB,WAIT_TAB,WAIT_CFN_TILE};
     if(a==RIGHT_TO_CFN)r->movedRight=1;

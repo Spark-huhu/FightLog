@@ -341,6 +341,7 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
                 settle=GetTickCount64()+300;
                 wait=recoveryStart(settle,a==TITLE_F?150000:45000);
             }
+            if(a==DISMISS_INBOX)report("已识别收件箱公告，按一次 Esc 后重新识别菜单。");
             if(a==RIGHT_TO_CFN)report("已识别「资料」，按一次 → 后等待 CFN 高亮。");
             if(a==ENTER_CFN)report("已确认 CFN 高亮，按 F 进入。");
             progress(LAMP_IDLE,routeLabels[route.step],0);
