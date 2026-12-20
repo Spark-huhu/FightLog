@@ -11,7 +11,7 @@ Run `build.cmd` in a Visual Studio x64 Native Tools prompt, or cross-compile on 
 ```sh
 mkdir -p release
 zig rc /fo release/icon.res src/icon.rc
-zig cc -target x86_64-windows-gnu -Os -s src/main.c release/icon.res -Wl,--subsystem,windows -luser32 -lgdi32 -lmsimg32 -lole32 -lshell32 -o release/SF6Lite-v0.6.7-preview.exe
+zig cc -target x86_64-windows-gnu -Os -s src/main.c release/icon.res -Wl,--subsystem,windows -luser32 -lgdi32 -lmsimg32 -lole32 -lshell32 -o release/SF6Lite-v0.6.8-preview.exe
 ```
 
 ## Mac 模拟器和测试 · Mac simulator and tests
@@ -32,6 +32,10 @@ release/街霸回放模拟器.app/Contents/MacOS/ReplayLab --test
 `tests/history.py` 等测试依赖原始校准录像及特定时间点。个人录像不公开。软件编码测试不能验证 Windows NVENC、游戏音频或真实按键。
 
 Run the recovery simulation with `cc -O2 tests/recovery.c -o /tmp/fl-recovery && /tmp/fl-recovery < ref.gray`. Use tests/route.c with a seekable 320×180 grayscale 5 Hz reference stream on stdin. Fixture tests such as `tests/history.py` require timestamps from the original private calibration clip. Software encoding tests do not validate Windows NVENC, process audio or real input.
+
+用原始 960×544 校准录像运行 `python3 tests/journey.py <视频路径>`。覆盖五种缩放路径、CFN 高亮、键盘导航、两场模拟和返回列表。第二场复用同一段对局，替换回放编号和行选择。测试不调用 Windows 输入。
+
+Run `python3 tests/journey.py <clip>` with the original private 960×544 calibration recording. It checks five scaling paths, CFN selection, keyboard navigation, two simulated matches and the final list. The second match reuses footage with a synthetic ID and selection. This does not send Windows input.
 
 ## 版本管理 · Versioning
 

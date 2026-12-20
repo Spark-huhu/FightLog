@@ -1,5 +1,5 @@
 #pragma once
-#include "route.h"
+#include "controls.h"
 
 // Windows launcher and input adapter. Only the foreground game may receive input.
 static BOOL CALLBACK findGameWindow(HWND hwnd,LPARAM param){
@@ -71,19 +71,9 @@ static int repeatPoint(HWND hwnd,DWORD pid,enum RouteInput a,int attempt){
     }
 }
 static int applyRoute(HWND hwnd,DWORD pid,enum RouteInput a){
-    switch(a){
-    case DISMISS_INBOX:return sendMenuKey(hwnd,pid,BACK_KEY);
-    case D_TO_CFN:return sendMenuKey(hwnd,pid,D_KEY);
-    case POINT_CFN:return pointAt(hwnd,pid,103,69);
-    case POINT_REPLAYS:return pointAt(hwnd,pid,196,89);
-    case POINT_FIRST:return pointAt(hwnd,pid,140,43);
-    case NEXT_TAB:return sendMenuKey(hwnd,pid,E_KEY);
-    case PREV_TAB:return sendMenuKey(hwnd,pid,Q_KEY);
-    case OPEN_GRID:return sendMenuKey(hwnd,pid,TAB_KEY);
-    case TITLE_F:case ENTER_CFN:case ENTER_REPLAYS:case OPEN_FIRST:
-        return sendMenuKey(hwnd,pid,CONFIRM_KEY);
-    default:return 0;
-    }
+    if(a==POINT_CFN)return pointAt(hwnd,pid,103,69);
+    enum MenuKey key=routeKey(a);
+    return key!=NO_KEY && sendMenuKey(hwnd,pid,key);
 }
 static const wchar_t *const routeLabels[]={
     L"识别游戏菜单",L"等待主菜单",L"等待综合菜单",L"确认 CFN 高亮",L"进入 CFN",

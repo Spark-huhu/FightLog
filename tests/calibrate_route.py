@@ -11,6 +11,7 @@ regions = [
     ('cfnIdle',249,91,52,16,12),
     ('shopIcon',249,93,94,13,13),
     ('cfnTile',253,91,52,16,12),
+    ('cfnLabel',253,94,70,10,6),
     ('replayCard',263,183,136,25,9),
     ('replayHeading',300,9,4,19,7),
     ('leftTabKey',300,8,11,10,9),

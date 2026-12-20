@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## v0.6.8-preview · 未发布 / Unreleased
+
+修复部分缩放方式下 CFN 已高亮却未确认的问题。识别图标动画、稳定图标和文字，核对相邻菜单。进入 CFN 后按高亮位置逐项移动到「精彩回放」。连录时优先用 S 下移，最后一条录制或跳过后返回列表。仅在原选项持续高亮时有限重试。已做 Mac 离线模拟和软件编码测试，Windows 游戏输入、NVENC 和游戏进程音频仍待实测。
+
+Fix missed CFN highlights after rescaling. Check the animated logo, stable logo or caption alongside adjacent menu items. Navigate CFN one verified card at a time. Use S for downward moves and return to the list after the final recording or skip. Limit retries to sustained selections. Mac simulation and software encoding tested. Windows input, NVENC and process audio remain unverified.
+
 ## v0.6.7-preview · 未发布 / Unreleased
 
 综合菜单从「资料」移到 CFN 时直接按 D。连续 12 帧仍停在「资料」时只重试一次 D，确认 CFN 高亮后才按 F。用户已在 Windows 手动验证 D 可右移，自动按键仍待实机验证。

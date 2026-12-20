@@ -27,9 +27,10 @@ static inline enum RouteInput retryHover(Recovery *w,unsigned long long now,
     if(step==WAIT_CFN_TILE){
         enum RouteInput seen=routeEvidence(WAIT_GRID,f);
         if(seen==D_TO_CFN || seen==POINT_CFN)a=POINT_CFN;
-    }else if(step==WAIT_REPLAY_CARD && routeEvidence(WAIT_NETWORK,f)==POINT_REPLAYS)
-        a=POINT_REPLAYS;
-    else if(step==WAIT_FIRST && routeEvidence(WAIT_PERSONAL,f)==POINT_FIRST)
+    }else if(step==WAIT_REPLAY_CARD){
+        int card=selectedCard(f);
+        if(card && card!=3)a=POINT_REPLAYS;
+    }else if(step==WAIT_FIRST && routeEvidence(WAIT_PERSONAL,f)==ROW_UP)
         a=POINT_FIRST;
     if(!a || a!=w->candidate){w->candidate=a;w->hits=0;}
     if(!a || ++w->hits<3)return NO_INPUT;

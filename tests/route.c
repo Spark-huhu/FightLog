@@ -37,7 +37,7 @@ static void profileStart(enum RouteStep initial){
     for(int j=0;j<10;j++)assert(routeStep(&r,f)==NO_INPUT);
     expect(&r,253,ENTER_CFN);
     assert(r.step==WAIT_NETWORK);
-    expect(&r,257,POINT_REPLAYS);
+    expect(&r,257,CARD_RIGHT);
 }
 int main(void){
     profileStart(FIND_ENTRY);
@@ -57,7 +57,7 @@ int main(void){
     expect(&r,230,OPEN_GRID);
     expect(&r,250,POINT_CFN);
     expect(&r,253,ENTER_CFN);
-    expect(&r,257,POINT_REPLAYS);
+    expect(&r,257,CARD_RIGHT);
     expect(&r,263,ENTER_REPLAYS);
     expect(&r,300,OPEN_FIRST);
     expect(&r,325,DETAIL_READY);
@@ -92,7 +92,7 @@ int main(void){
     // Replay the entire clip. The human hovered very briefly, so hold the
     // two transient selection frames to model a stationary mouse at 5 Hz.
     Route timeline={0};
-    enum RouteInput sequence[]={TITLE_F,OPEN_GRID,POINT_CFN,ENTER_CFN,POINT_REPLAYS,
+    enum RouteInput sequence[]={TITLE_F,OPEN_GRID,POINT_CFN,ENTER_CFN,CARD_RIGHT,
         ENTER_REPLAYS,OPEN_FIRST,DETAIL_READY};
     int next=0,ignore=0;
     rewind(stdin);

@@ -38,10 +38,10 @@ static inline int selectedRow(const Frame f){
 }
 
 enum NavStage { CHECK_END, CHECK_EXIT, CHECK_LIST, CHECK_NEXT, CHECK_DETAIL, FINISHED };
-enum NavAction { IDLE, MOVE_DOWN, PRESS_F, NEXT_READY };
+enum NavAction { IDLE, MOVE_DOWN, PRESS_F, NEXT_READY, FALLBACK_DOWN, LIST_READY };
 typedef struct {
     enum NavStage stage;
-    int stable, row, candidate;
+    int stable, row, candidate, returnOnly, unchanged, retryDown;
     unsigned char before[6][12][46];
 } Navigation;
 
@@ -80,11 +80,30 @@ static inline enum NavAction advanceMenu(Navigation *nav,const Frame f){
         break;
     case FINISHED:return IDLE;
     }
+    // A keyboard layout may use the arrow instead of S. Retry only
+    // while the same end item or unchanged list row remains selected.
+    if(nav->retryDown){
+        int same=(nav->stage==CHECK_EXIT && !ok && patchScore(f,&again)>=82) ||
+                 (nav->stage==CHECK_NEXT && !ok && row==nav->row && !listChanged(nav,f));
+        if(!same)nav->retryDown=0;
+        else if(++nav->unchanged>=12){
+            nav->retryDown=0;
+            return FALLBACK_DOWN;
+        }
+    }
     if(!ok){nav->stable=0;return IDLE;}
     if(++nav->stable<3)return IDLE;
     nav->stable=0;
     enum NavStage previous=nav->stage;
     nav->stage=(enum NavStage)(previous+1);
+    if(previous==CHECK_LIST && nav->returnOnly){
+        nav->stage=FINISHED;
+        return LIST_READY;
+    }
+    if(previous==CHECK_LIST || previous==CHECK_END){
+        nav->retryDown=1;
+        nav->unchanged=0;
+    }
     if(previous==CHECK_LIST){
         nav->row=row;
         for(int r=0;r<6;r++)for(int j=0;j<12;j++)
