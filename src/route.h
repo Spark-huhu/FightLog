@@ -13,7 +13,7 @@ enum RouteInput { NO_INPUT, TITLE_F, OPEN_GRID, POINT_CFN, ENTER_CFN, POINT_REPL
 typedef struct {
     enum RouteStep step;
     enum RouteInput candidate;
-    int hits,expectedTab,movedRight,inboxClosed;
+    int hits,expectedTab,rightAttempts,inboxClosed;
 } Route;
 
 static inline int meanRect(const Frame f,int x,int y,int w,int h){
@@ -40,7 +40,8 @@ static inline enum RouteInput routeEvidence(enum RouteStep s,const Frame f){
     if(s==FIND_ENTRY && patchScore(f,&titleWord)>=90 &&
        meanRect(f,5,46,53,75)<35 && meanRect(f,255,46,53,75)<35)return TITLE_F;
     if(s<=WAIT_HOME && similarity(f,HOME)>=82 && patchScore(f,&tabHint)>=80)return OPEN_GRID;
-    if(s==FIND_ENTRY || s==WAIT_GRID || s==WAIT_CFN_TILE){
+    // The game may already show the grid while we are waiting for Home.
+    if(s<=WAIT_CFN_TILE){
         int heading=similarity(f,MENU);
         // The selected tile reverses its icon contrast. Use two other tiles
         // as anchors, rather than matching the unselected Profile template.
@@ -75,19 +76,22 @@ static inline enum RouteInput routeEvidence(enum RouteStep s,const Frame f){
 }
 static inline enum RouteInput routeStep(Route *r,const Frame f){
     enum RouteInput a=routeEvidence(r->step,f);
-    if(a==RIGHT_TO_CFN && r->movedRight)a=NO_INPUT;
+    if(a==RIGHT_TO_CFN && r->rightAttempts>=2)a=NO_INPUT;
     if(r->step==WAIT_TAB && a!=DISMISS_INBOX && activeTab(f)!=r->expectedTab)a=NO_INPUT;
     if(r->inboxClosed && (a==DISMISS_INBOX || a==TITLE_F))a=NO_INPUT;
     if(!a || r->candidate!=a){r->candidate=a;r->hits=0;}
     // Let the title animation finish before the single confirmation.
-    if(!a || ++r->hits<(a==TITLE_F?15:3))return NO_INPUT;
+    // At 5 Hz require over two seconds of unchanged Profile selection
+    // after settling before retrying Right. Any other frame resets the count.
+    int required=a==TITLE_F?15:(a==RIGHT_TO_CFN && r->rightAttempts?12:3);
+    if(!a || ++r->hits<required)return NO_INPUT;
     if(a==DISMISS_INBOX){
         *r=(Route){.step=FIND_ENTRY,.inboxClosed=1};
         return a;
     }
     static const enum RouteStep next[]={FIND_ENTRY,WAIT_HOME,WAIT_GRID,WAIT_CFN_TILE,
         WAIT_NETWORK,WAIT_REPLAY_CARD,WAIT_PERSONAL,WAIT_FIRST,WAIT_WATCH,ROUTE_READY,WAIT_TAB,WAIT_TAB,WAIT_CFN_TILE};
-    if(a==RIGHT_TO_CFN)r->movedRight=1;
+    if(a==RIGHT_TO_CFN)r->rightAttempts++;
     if(a==NEXT_TAB || a==PREV_TAB)r->expectedTab=activeTab(f)+(a==NEXT_TAB?1:-1);
     r->step=next[a];r->hits=0;
     return a;

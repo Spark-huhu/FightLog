@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## v0.6.5-preview · 未发布 / Unreleased
+
+等待主菜单期间也能识别综合菜单。右移后连续 12 帧仍确认「资料」高亮时最多重试一次，仍需确认 CFN 高亮才按 F。日志新增右移次数和 CFN 未选中图标分数。Windows 实机待验证。
+
+Recognize the general menu while waiting for Home. Retry Right once after 12 consecutive frames still showing Profile selected. Require a verified CFN highlight before F. Log Right attempts and the idle CFN icon score. Windows testing is pending.
+
 ## v0.6.4-preview · 未发布 / Unreleased
 
 启动导航时连续三帧确认「收件箱 → 公告」及 Esc 提示后，按一次 Esc 并重新识别菜单。页面持续显示时不会连按。已用截图和录像离线测试，Windows 实机待验证。

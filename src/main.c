@@ -281,8 +281,8 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
             }
             traceEvent("timeout route=%d nav=%d extensions=%d",navigating?(int)route.step:-1,nav.stage,wait.extensions);
             if(navigating && route.step==WAIT_GRID)report("未识别综合菜单，请检查简体中文和 16:9 画面。");
-            else if(navigating && route.step==WAIT_CFN_TILE)report(route.movedRight?
-                "已按一次右方向键，但未确认 CFN 高亮。请检查方向键设置。":
+            else if(navigating && route.step==WAIT_CFN_TILE)report(route.rightAttempts?
+                "右移后未确认 CFN 高亮，未按 F。请检查方向键设置。":
                 "鼠标定位后未确认 CFN 高亮，未按 F。");
             else if(navigating && route.step==WAIT_NETWORK)report("CFN 已高亮并按 F，但未识别到 CFN 页面。");
             else if(navigating)report("菜单识别超时（步骤 %d），请检查语言、画面比例或弹窗。",route.step);
@@ -307,9 +307,10 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
             if(navigating){
                 char stageName[128]={0};
                 WideCharToMultiByte(CP_UTF8,0,routeLabels[route.step],-1,stageName,sizeof stageName,NULL,NULL);
-                traceEvent("route=%s hits=%d menu=%d profile_light=%d cfn_light=%d cfn_logo=%d shop=%d network=%d",
+                traceEvent("route=%s hits=%d menu=%d profile_light=%d cfn_light=%d cfn_logo=%d shop=%d network=%d cfn_idle=%d right_attempts=%d",
                     stageName,route.hits,similarity(live,MENU),meanRect(live,44,48,30,30),
-                    meanRect(live,84,48,30,30),patchScore(live,&cfnTile),patchScore(live,&shopIcon),similarity(live,CFN));
+                    meanRect(live,84,48,30,30),patchScore(live,&cfnTile),patchScore(live,&shopIcon),similarity(live,CFN),
+                    patchScore(live,&cfnIdle),route.rightAttempts);
             }else traceEvent("wait=%s hits=%d row=%d",steps[nav.stage],nav.stable,selectedRow(live));
         }
         if(navigating){
@@ -342,7 +343,7 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
                 wait=recoveryStart(settle,a==TITLE_F?150000:45000);
             }
             if(a==DISMISS_INBOX)report("已识别收件箱公告，按一次 Esc 后重新识别菜单。");
-            if(a==RIGHT_TO_CFN)report("已识别「资料」，按一次 → 后等待 CFN 高亮。");
+            if(a==RIGHT_TO_CFN)report(route.rightAttempts==1?"已识别「资料」，按 → 后等待 CFN 高亮。":"仍在「资料」，已重试一次 →，等待 CFN 高亮。");
             if(a==ENTER_CFN)report("已确认 CFN 高亮，按 F 进入。");
             progress(LAMP_IDLE,routeLabels[route.step],0);
             continue;

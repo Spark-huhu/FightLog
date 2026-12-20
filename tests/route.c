@@ -27,6 +27,11 @@ static void profileStart(enum RouteStep initial){
     assert(routeStep(&r,f)==NO_INPUT && routeStep(&r,f)==NO_INPUT);
     assert(routeStep(&r,f)==RIGHT_TO_CFN);
     assert(r.step==WAIT_CFN_TILE);
+    for(int j=0;j<11;j++)assert(!routeStep(&r,f));
+    assert(!routeStep(&r,blank));
+    for(int j=0;j<11;j++)assert(!routeStep(&r,f));
+    assert(routeStep(&r,f)==RIGHT_TO_CFN);
+    assert(r.rightAttempts==2);
     for(int j=0;j<50;j++)assert(routeStep(&r,f)==NO_INPUT);
     sample(250);
     for(int j=0;j<10;j++)assert(routeStep(&r,f)==NO_INPUT);
@@ -36,6 +41,7 @@ static void profileStart(enum RouteStep initial){
 }
 int main(void){
     profileStart(FIND_ENTRY);
+    profileStart(WAIT_HOME);
     profileStart(WAIT_GRID);
     profileStart(WAIT_CFN_TILE);
     sample(249);
@@ -45,7 +51,7 @@ int main(void){
     rewind(stdin);
     while(fread(f,1,PIX,stdin)==PIX)
         assert(routeEvidence(WAIT_GRID,f)!=RIGHT_TO_CFN);
-    puts("Profile simulation OK: one Right, wait for CFN, no repeat or blind confirm");
+    puts("Profile simulation OK: one bounded retry, no blind confirm");
     Route r={0};
     expect(&r,104,TITLE_F);
     expect(&r,230,OPEN_GRID);
