@@ -30,7 +30,7 @@ static void profileStart(enum RouteStep initial){
     for(int j=0;j<11;j++)assert(!routeStep(&r,f));
     assert(!routeStep(&r,blank));
     for(int j=0;j<11;j++)assert(!routeStep(&r,f));
-    assert(routeStep(&r,f)==RIGHT_TO_CFN);
+    assert(routeStep(&r,f)==D_TO_CFN);
     assert(r.rightAttempts==2);
     for(int j=0;j<50;j++)assert(routeStep(&r,f)==NO_INPUT);
     sample(250);
@@ -51,7 +51,7 @@ int main(void){
     rewind(stdin);
     while(fread(f,1,PIX,stdin)==PIX)
         assert(routeEvidence(WAIT_GRID,f)!=RIGHT_TO_CFN);
-    puts("Profile simulation OK: one bounded retry, no blind confirm");
+    puts("Profile simulation OK: Right then D only on sustained Profile, no blind confirm");
     Route r={0};
     expect(&r,104,TITLE_F);
     expect(&r,230,OPEN_GRID);

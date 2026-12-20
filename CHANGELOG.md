@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## v0.6.6-preview · 未发布 / Unreleased
+
+综合菜单中按 → 后若连续 12 帧仍确认「资料」高亮，改试一次 D。仍须识别 CFN 高亮才按 F。仅离线测试，Windows 游戏按键待验证。
+
+Try D once instead of repeating Right after 12 consecutive frames with Profile still selected. Require the CFN highlight before F. Tested offline only. In-game input is unverified.
+
 ## v0.6.5-preview · 未发布 / Unreleased
 
 等待主菜单期间也能识别综合菜单。右移后连续 12 帧仍确认「资料」高亮时最多重试一次，仍需确认 CFN 高亮才按 F。日志新增右移次数和 CFN 未选中图标分数。Windows 实机待验证。

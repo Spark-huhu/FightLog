@@ -1,4 +1,4 @@
-# FightLog v0.6.5-preview · User guide
+# FightLog v0.6.6-preview · User guide
 
 [简体中文](LITE.md) · [Requirements and account risk](README.en.md)
 
@@ -13,13 +13,13 @@ Sign into Steam, finish updates and use Simplified Chinese menus in a 16:9 borde
 If the Chinese Inbox announcement appears during startup navigation, FightLog presses Esc once after verifying the back prompt. If the page stays open, stop with F12 and check diagnostics.
 
 1. Select single or batch mode and click 全自动录制. FightLog reuses an open game or runs D:\GAME\steam.exe -applaunch 1364780, falling back to the registered Steam link.
-2. It confirms the title once with F, opens the menu with Tab and can resume directly from the general menu. It presses Right on Profile and retries once if Profile stays selected for 12 consecutive frames. It can also point to CFN. It waits for the CFN highlight before pressing F, then locates the replay card. It uses Q/E if needed and checks 我的回放 → 自己 and the first row before opening details and checking history.
+2. It confirms the title once with F, opens the menu with Tab and can resume directly from the general menu. It presses Right on Profile and tries D once if Profile stays selected for 12 consecutive frames. Check the D binding if you remapped keys. It can also point to CFN. It waits for the CFN highlight before pressing F, then locates the replay card. It uses Q/E if needed and checks 我的回放 → 自己 and the first row before opening details and checking history.
 3. Keep the game focused and leave the controls alone. Unexpected screens can time out or stop the task. F12 stops the task and leaves the game open. Supervise one entry first. Relaunch FightLog for another batch.
 
 ## Recording settings and controls
 
 1. Use Simplified Chinese menus in 16:9. Bind F to confirm, Esc to back and Down to move down. Enable input histories and the frame meter in the game. Turn off replay looping and autoplay.
-2. Run SF6Lite-v0.6.5-preview.exe with a compatible ffmpeg.exe alongside it or on PATH. For batches, select 连续录制 and adjust the count with − / + (1–99). Disable duplicate checks to record old entries again. Loop protection stays on. Skipped entries count toward this limit.
+2. Run SF6Lite-v0.6.6-preview.exe with a compatible ffmpeg.exe alongside it or on PATH. For batches, select 连续录制 and adjust the count with − / + (1–99). Disable duplicate checks to record old entries again. Loop protection stays on. Skipped entries count toward this limit.
 3. Start from Steam or the main menu. If a replay detail page is open, return to the main menu first.
 4. Each new match goes to `E:\游戏录制\SF6`. If more entries remain, FightLog selects 结束回放 (End Replay) after saving. For duplicates it backs out with Esc. It then moves down one row and opens the next entry. The last item stays on the end menu or the skipped details page.
 5. F10 saves the current clip and ends the batch. F12 stops early and tries to retain a partial clip. Switching away from the game during a batch also cancels it. Wait for MP4 finalization before closing the window.

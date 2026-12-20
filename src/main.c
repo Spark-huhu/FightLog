@@ -90,14 +90,14 @@ static int waitChild(DWORD limit){
     if(output){CloseHandle(output);output=NULL;}
     return code==0;
 }
-enum MenuKey { CONFIRM_KEY, DOWN_KEY, BACK_KEY, TAB_KEY, Q_KEY, E_KEY, RIGHT_KEY };
+enum MenuKey { CONFIRM_KEY, DOWN_KEY, BACK_KEY, TAB_KEY, Q_KEY, E_KEY, RIGHT_KEY, D_KEY };
 static int sendMenuKey(HWND hwnd,DWORD pid,enum MenuKey key){
-    static const char *const names[]={"F","Down","Esc","Tab","Q","E","Right"};
+    static const char *const names[]={"F","Down","Esc","Tab","Q","E","Right","D"};
     if(stop()||GetForegroundWindow()!=hwnd||game(hwnd)!=pid||
-       down(VK_CONTROL)||down(VK_MENU)||down(VK_SHIFT)||down('F')||down(VK_TAB)||down('Q')||down('E')||down(VK_DOWN)||down(VK_RIGHT)||down(VK_ESCAPE)||down(VK_F10)){
+       down(VK_CONTROL)||down(VK_MENU)||down(VK_SHIFT)||down('F')||down(VK_TAB)||down('Q')||down('E')||down(VK_DOWN)||down(VK_RIGHT)||down('D')||down(VK_ESCAPE)||down(VK_F10)){
         traceEvent("key=%s blocked by focus, stop or held key",names[key]);return 0;
     }
-    static const WORD scan[]={0x21,0x50,0x01,0x0f,0x10,0x12,0x4d};
+    static const WORD scan[]={0x21,0x50,0x01,0x0f,0x10,0x12,0x4d,0x20};
     INPUT k={0};k.type=INPUT_KEYBOARD;k.ki.wScan=scan[key];
     k.ki.dwFlags=KEYEVENTF_SCANCODE;
     if(key==DOWN_KEY || key==RIGHT_KEY)k.ki.dwFlags|=KEYEVENTF_EXTENDEDKEY;
@@ -282,7 +282,7 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
             traceEvent("timeout route=%d nav=%d extensions=%d",navigating?(int)route.step:-1,nav.stage,wait.extensions);
             if(navigating && route.step==WAIT_GRID)report("未识别综合菜单，请检查简体中文和 16:9 画面。");
             else if(navigating && route.step==WAIT_CFN_TILE)report(route.rightAttempts?
-                "右移后未确认 CFN 高亮，未按 F。请检查方向键设置。":
+                "未确认 CFN 高亮，未按 F。请查看本次 session.log。":
                 "鼠标定位后未确认 CFN 高亮，未按 F。");
             else if(navigating && route.step==WAIT_NETWORK)report("CFN 已高亮并按 F，但未识别到 CFN 页面。");
             else if(navigating)report("菜单识别超时（步骤 %d），请检查语言、画面比例或弹窗。",route.step);
@@ -343,7 +343,8 @@ static int prepareMatch(HWND hwnd,DWORD pid,int stage){
                 wait=recoveryStart(settle,a==TITLE_F?150000:45000);
             }
             if(a==DISMISS_INBOX)report("已识别收件箱公告，按一次 Esc 后重新识别菜单。");
-            if(a==RIGHT_TO_CFN)report(route.rightAttempts==1?"已识别「资料」，按 → 后等待 CFN 高亮。":"仍在「资料」，已重试一次 →，等待 CFN 高亮。");
+            if(a==RIGHT_TO_CFN)report("已发送 →，等待 CFN 高亮。");
+            if(a==D_TO_CFN)report("仍在「资料」，已改试 D。等待 CFN 高亮。");
             if(a==ENTER_CFN)report("已确认 CFN 高亮，按 F 进入。");
             progress(LAMP_IDLE,routeLabels[route.step],0);
             continue;

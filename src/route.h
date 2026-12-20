@@ -9,7 +9,7 @@
 enum RouteStep { FIND_ENTRY, WAIT_HOME, WAIT_GRID, WAIT_CFN_TILE, WAIT_NETWORK,
                  WAIT_REPLAY_CARD, WAIT_PERSONAL, WAIT_TAB, WAIT_FIRST, WAIT_WATCH, ROUTE_READY };
 enum RouteInput { NO_INPUT, TITLE_F, OPEN_GRID, POINT_CFN, ENTER_CFN, POINT_REPLAYS,
-                  ENTER_REPLAYS, POINT_FIRST, OPEN_FIRST, DETAIL_READY, NEXT_TAB, PREV_TAB, RIGHT_TO_CFN, DISMISS_INBOX };
+                  ENTER_REPLAYS, POINT_FIRST, OPEN_FIRST, DETAIL_READY, NEXT_TAB, PREV_TAB, RIGHT_TO_CFN, DISMISS_INBOX, D_TO_CFN };
 typedef struct {
     enum RouteStep step;
     enum RouteInput candidate;
@@ -82,7 +82,7 @@ static inline enum RouteInput routeStep(Route *r,const Frame f){
     if(!a || r->candidate!=a){r->candidate=a;r->hits=0;}
     // Let the title animation finish before the single confirmation.
     // At 5 Hz require over two seconds of unchanged Profile selection
-    // after settling before retrying Right. Any other frame resets the count.
+    // after settling before trying D. Any other frame resets the count.
     int required=a==TITLE_F?15:(a==RIGHT_TO_CFN && r->rightAttempts?12:3);
     if(!a || ++r->hits<required)return NO_INPUT;
     if(a==DISMISS_INBOX){
@@ -90,8 +90,13 @@ static inline enum RouteInput routeStep(Route *r,const Frame f){
         return a;
     }
     static const enum RouteStep next[]={FIND_ENTRY,WAIT_HOME,WAIT_GRID,WAIT_CFN_TILE,
-        WAIT_NETWORK,WAIT_REPLAY_CARD,WAIT_PERSONAL,WAIT_FIRST,WAIT_WATCH,ROUTE_READY,WAIT_TAB,WAIT_TAB,WAIT_CFN_TILE};
-    if(a==RIGHT_TO_CFN)r->rightAttempts++;
+        WAIT_NETWORK,WAIT_REPLAY_CARD,WAIT_PERSONAL,WAIT_FIRST,WAIT_WATCH,ROUTE_READY,WAIT_TAB,WAIT_TAB};
+    if(a==RIGHT_TO_CFN){
+        // Both keys lead to the same wait. Never advance on key delivery.
+        r->step=WAIT_CFN_TILE;
+        r->hits=0;
+        return ++r->rightAttempts==1?RIGHT_TO_CFN:D_TO_CFN;
+    }
     if(a==NEXT_TAB || a==PREV_TAB)r->expectedTab=activeTab(f)+(a==NEXT_TAB?1:-1);
     r->step=next[a];r->hits=0;
     return a;
